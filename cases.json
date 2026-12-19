@@ -1,0 +1,48 @@
+{
+  "_how_to_add_a_case": "Copy one block below (from { to }), paste it after the last one with a comma between, and change the words. 'query' is what gets searched on Google News; 'must_match' keeps stories only if they contain at least one of those words. Or just send the case name to Claude.",
+  "cases": [
+    {
+      "id": "idaho4",
+      "name": "The Idaho 4",
+      "subtitle": "University of Idaho murders · Moscow, Idaho · November 13, 2022",
+      "query": "Kohberger OR \"Idaho murders\" OR \"Idaho student murders\" OR \"University of Idaho\" murders",
+      "must_match": ["kohberger", "idaho"],
+      "victims": "Madison Mogen, Kaylee Goncalves, Xana Kernodle and Ethan Chapin",
+      "status": "Bryan Kohberger pleaded guilty in July 2025 to avoid the death penalty and is serving four consecutive life sentences without parole. He's now trying to withdraw his guilty plea through a post-conviction petition. On December 10, 2026, Judge Steven Hippler refused to remove himself from the case.",
+      "watch": [
+        "Kohberger's amended post-conviction petition is due April 30, 2027",
+        "Any evidentiary hearing likely wouldn't happen until January or February 2028",
+        "His convictions and sentences stay in place while this plays out"
+      ],
+      "as_of": "2026-12-18"
+    },
+    {
+      "id": "rubyfranke",
+      "name": "Ruby Franke",
+      "subtitle": "8 Passengers child abuse case · Ivins, Utah · arrested August 30, 2023",
+      "query": "\"Ruby Franke\" OR \"Jodi Hildebrandt\" OR \"8 Passengers\" OR \"Shari Franke\"",
+      "must_match": ["franke", "hildebrandt", "8 passengers"],
+      "victims": "",
+      "status": "Ruby Franke and Jodi Hildebrandt each pleaded guilty to aggravated child abuse and were sentenced in February 2024 to 4 to 30 years. Both had their first Utah parole board hearings on December 7, 2026. Franke's children urged the board to keep her in prison. The board said its decision could take days to several weeks.",
+      "watch": [
+        "The Utah Board of Pardons and Parole's decision: grant parole, deny it, or set another hearing",
+        "Hildebrandt asked the board to defer her decision until she can speak at a later date",
+        "Reports say Franke could become eligible for release in summer 2027 at the earliest"
+      ],
+      "as_of": "2026-12-18"
+    },
+    {
+      "id": "chriswatts",
+      "name": "Chris Watts",
+      "subtitle": "Watts family murders · Frederick, Colorado · August 13, 2018",
+      "query": "\"Chris Watts\" OR \"Shanann Watts\"",
+      "must_match": ["watts"],
+      "victims": "Shanann Watts, her unborn son Nico, and daughters Bella and Celeste",
+      "status": "Chris Watts pleaded guilty in November 2018 and is serving five life sentences without the possibility of parole. There are no active court proceedings; news usually comes from new documentaries, interviews or prison updates.",
+      "watch": [
+        "No scheduled court dates. Headlines below will show anything new."
+      ],
+      "as_of": "2026-12-18"
+    }
+  ]
+}

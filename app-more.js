@@ -1,0 +1,246 @@
+/* THE JENQUIRER — calendar, countdowns, Goodreads and the newer daily sections.
+   Uses helpers from the main page script: $, esc, pick, rnd, store, wiki, DAY, DEN, Y, M, D, PREFS, savePrefs, blank. */
+"use strict";
+
+/* ================= calendar bridge ================= */
+const CAL = Object.assign({url: "", key: "", jenna: true, frank: true}, store.get("cal", {}));
+let CAL_HIDE = store.get("calHide", null) || CALENDAR_HIDE_DEFAULT.slice();
+const calReady = () => !!(CAL.url && CAL.key);
+const ymd = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+const denDate = (offset) => new Date(Y, M - 1, D + offset);
+const fmtTime = hm => { if (!hm) return ""; const [h, m] = hm.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "a" : "p"}`; };
+
+function renderWeek(events, msg){
+  const days = [...Array(7)].map((_, i) => denDate(i));
+  const vis = (events || []).filter(e => (e.who !== "Frank" || CAL.frank) && (e.who !== "Jenna" || CAL.jenna) &&
+    !CAL_HIDE.some(w => w && e.title.toLowerCase().includes(w.toLowerCase())));
+  $("week").innerHTML = `<div class="wk">${days.map((dt, i) => {
+    const key = ymd(dt), evs = vis.filter(e => e.start.slice(0, 10) === key || (e.allDay && e.start.slice(0, 10) <= key && e.end.slice(0, 10) > key));
+    return `<div class="wk-day${i === 0 ? " today" : ""}"><b>${i === 0 ? "Today" : dt.toLocaleDateString("en-US", {weekday: "short"})} <span>${dt.getDate()}</span></b>
+      ${evs.length ? evs.slice(0, 5).map(e => `<div class="wk-ev ${e.who === "Frank" ? "fr" : "je"}" title="${esc(e.title)}${e.location ? " · " + esc(e.location) : ""}">${e.allDay ? "" : `<i>${fmtTime(e.start.slice(11, 16))}</i> `}${esc(e.title)}</div>`).join("") + (evs.length > 5 ? `<div class="wk-more">+${evs.length - 5} more</div>` : "")
+        : `<div class="wk-none">${calReady() ? "Free" : ""}</div>`}</div>`; }).join("")}</div>
+    <div class="wk-foot">${msg || ""}${calReady() ? '<span class="dot je"></span>Jenna <span class="dot fr"></span>Frank' : ""}
+    <button class="less" onclick="document.getElementById('cal-set').open=!document.getElementById('cal-set').open">${calReady() ? "calendar settings" : "connect calendars"}</button></div>`;
+}
+function loadWeek(){
+  if (!calReady()) return renderWeek([], '<span class="muted">Connect your Google Calendars to see your week here. Setup takes about 5 minutes (instructions in calendar-bridge.gs). </span>');
+  renderWeek([], '<span class="muted">Loading your week… </span>');
+  fetch(`${CAL.url}?key=${encodeURIComponent(CAL.key)}&days=7`).then(r => r.json()).then(j => {
+    if (j.error) return renderWeek([], `<span class="muted">Calendar said: ${esc(j.error)}. </span>`);
+    renderWeek(j.events || []);
+  }).catch(() => renderWeek([], '<span class="muted">Couldn\'t reach your calendar right now. </span>'));
+}
+function renderCalSettings(){
+  $("cal-set-body").innerHTML = `<label>Calendar Bridge web app URL<input id="cs-url" value="${esc(CAL.url)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label>Secret key<input id="cs-key" type="password" value="${esc(CAL.key)}" placeholder="the SECRET_KEY from the script"></label>
+    <label>Hide events containing these words (comma-separated)<input id="cs-hide" value="${esc(CAL_HIDE.join(", "))}"></label>
+    <div class="cs-row"><label class="ck"><input type="checkbox" id="cs-j"${CAL.jenna ? " checked" : ""}> Show my events</label><label class="ck"><input type="checkbox" id="cs-f"${CAL.frank ? " checked" : ""}> Show Frank's events</label></div>
+    <div class="btns"><button class="btn sm pk" id="cs-save">Save</button>${calReady() ? '<button class="btn sm" id="cs-forget">Disconnect this device</button>' : ""}</div>
+    <p class="note">Saved only in this browser, never on GitHub. Set it up once on each device.</p>`;
+  $("cs-save").onclick = () => { CAL.url = $("cs-url").value.trim(); CAL.key = $("cs-key").value.trim(); CAL.jenna = $("cs-j").checked; CAL.frank = $("cs-f").checked;
+    CAL_HIDE = $("cs-hide").value.split(",").map(s => s.trim()).filter(Boolean); store.set("cal", CAL); store.set("calHide", CAL_HIDE); $("cal-set").open = false; renderCalSettings(); loadWeek(); };
+  if ($("cs-forget")) $("cs-forget").onclick = () => { CAL.url = CAL.key = ""; store.set("cal", CAL); renderCalSettings(); loadWeek(); };
+}
+renderCalSettings(); loadWeek();
+
+/* add-to-calendar for events */
+function parseTimes(s){
+  const out = []; const re = /(noon|midnight|(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?)/gi; let m;
+  while ((m = re.exec(s || "")) && out.length < 2) {
+    if (/noon/i.test(m[1])) { out.push([12, 0, "p"]); continue; } if (/midnight/i.test(m[1])) { out.push([0, 0, "a"]); continue; }
+    const h = +m[2]; if (h > 12 || h === 0) continue; out.push([h, +(m[3] || 0), m[4] ? m[4][0].toLowerCase() : ""]);
+  }
+  if (!out.length || !out.some(o => o[2])) return {};
+  if (out.length === 2 && !out[0][2]) out[0][2] = (out[1][2] === "p" && out[0][0] > out[1][0] && out[0][0] !== 12) ? "a" : out[1][2];
+  const to24 = ([h, mi, ap]) => `${String(ap === "p" && h !== 12 ? h + 12 : ap === "a" && h === 12 ? 0 : h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
+  return {start: to24(out[0]), end: out[1] ? to24(out[1]) : ""};
+}
+function dayIso(s){ const m = /([A-Za-z]{3,5})\.?\s+(\d{1,2})/.exec(s || ""); if (!m) return "";
+  const mo = MONTHS[m[1].toLowerCase().slice(0, m[1].toLowerCase() === "sept" ? 4 : 3)]; if (mo == null) return "";
+  let y = Y; if (mo < M - 2) y++; return `${y}-${String(mo + 1).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`; }
+const ADDED = store.get("added", {});
+window.addBtns = function(name, days, time, venue, link, isoDate){
+  const t = parseTimes(time || ""), list = isoDate ? [[isoDate, ""]] : (days || []).map(d => [dayIso(d), d.split(",")[0].slice(0, 3)]).filter(x => x[0]);
+  if (!list.length) return "";
+  return list.slice(0, 3).map(([iso, lab]) => { const id = "add" + hash(name + iso), done = ADDED[id];
+    return `<button class="add${done ? " done" : ""}" data-n="${esc(name)}" data-d="${iso}" data-s="${t.start || ""}" data-e="${t.end || ""}" data-v="${esc(venue || "")}" data-l="${esc(link || "")}" data-id="${id}" onclick="calAdd(this)">${done ? "✓ On your calendar" : "+ Add to my calendar" + (list.length > 1 ? " (" + lab + ")" : "")}</button>`; }).join("");
+};
+window.calAdd = function(b){
+  const p = b.dataset;
+  if (ADDED[p.id]) return;
+  if (!calReady()) {
+    const s = p.d.replace(/-/g, ""), dates = p.s ? `${s}T${p.s.replace(":", "")}00/${s}T${(p.e || p.s).replace(":", "")}00` : `${s}/${s}`;
+    window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(p.n)}&dates=${dates}&ctz=America/Denver&location=${encodeURIComponent(p.v)}&details=${encodeURIComponent(p.l)}`, "_blank");
+    return;
+  }
+  b.textContent = "Adding…";
+  fetch(`${CAL.url}?key=${encodeURIComponent(CAL.key)}&action=add&title=${encodeURIComponent(p.n)}&date=${p.d}&start=${p.s}&end=${p.e}&location=${encodeURIComponent(p.v)}&details=${encodeURIComponent(p.l)}`)
+    .then(r => r.json()).then(j => { if (!j.ok) throw j; ADDED[p.id] = 1; store.set("added", ADDED); b.textContent = "✓ On your calendar"; b.classList.add("done"); loadWeek(); })
+    .catch(() => { b.textContent = "Couldn't add. Try again"; });
+};
+
+/* ================= countdowns ================= */
+(function(){
+  const today = denDate(0), items = [];
+  DATES.forEach(x => {
+    let dt;
+    if (x.date) { const [a, b, c] = x.date.split("-").map(Number); dt = new Date(a, b - 1, c); if (dt < today) return; }
+    else { dt = new Date(Y, x.m - 1, x.d); if (dt < today) dt = new Date(Y + 1, x.m - 1, x.d); }
+    const days = Math.round((dt - today) / 86400000), n = x.y ? dt.getFullYear() - x.y : 0;
+    items.push({...x, dt, days, n});
+  });
+  items.sort((a, b) => a.days - b.days);
+  const icon = x => x.kind === "pet" ? "🐾" : x.kind === "us" ? "💍" : x.what.includes("birthday") ? "🎂" : "⭐";
+  const label = x => `${esc(x.name)}${x.who ? ` <span class="muted">(${esc(x.who)})</span>` : ""} ${esc(x.what)}${x.n > 0 ? ` <span class="muted">· ${x.n}${["th","st","nd","rd"][(x.n % 100 > 10 && x.n % 100 < 14) ? 0 : (x.n % 10 < 4 ? x.n % 10 : 0)]}</span>` : ""}`;
+  $("countdown").innerHTML = items.slice(0, 6).map(x => `<div class="cd${x.days === 0 ? " now" : ""}"><span class="cd-n">${x.days === 0 ? "Today" : x.days === 1 ? "1 day" : x.days + " days"}</span><span>${icon(x)} ${label(x)}</span><span class="cd-d">${x.dt.toLocaleDateString("en-US", {month: "short", day: "numeric"})}</span></div>`).join("");
+  const soon = items.filter(x => x.days <= (x.kind === "pet" ? 1 : 3));
+  if (soon.length) $("bday-banner").innerHTML = soon.map(x => `<div class="bb">${icon(x)} ${x.days === 0 ? "Today is" : x.days === 1 ? "Tomorrow is" : `In ${x.days} days:`} ${esc(x.name)}'s ${esc(x.what)}${x.n > 0 ? ` (${x.n})` : ""}!${x.call && x.days === 0 ? ` Give ${esc(x.who || x.name)} a call 📞` : ""}</div>`).join("");
+})();
+
+/* ================= news extras + Goodreads ================= */
+const normT = t => (t || "").toLowerCase().split(/[:(]/)[0].replace(/[^a-z0-9 ]/g, "").trim();
+window.renderMore = function(d){
+  const list = (id, arr, empty) => renderList($(id), arr, empty);
+  list("industry", d.industry, "Industry news arrives with the next delivery.");
+  list("paleo", d.paleo, "No new fossil finds this week. The dinosaurs are napping.");
+  list("science", d.science, "Science news arrives with the next delivery.");
+  list("goodnews", d.goodnews, "Good news arrives with the next delivery.");
+  list("cozy-news", d.cozy, "Cozy game news arrives with the next delivery.");
+  const gr = d.goodreads || {};
+  if ((gr.read || []).length || (gr.current || []).length) {
+    const readMap = {}; (gr.read || []).forEach(b => readMap[normT(b.title)] = b);
+    window.READ_IDS = new Set(); window.GR_TAGS = {};
+    BOOKS.forEach(b => { const r = readMap[normT(b[1])]; if (!r) return; READ_IDS.add(b[0]);
+      const w = r.rating >= 4 ? 1 : r.rating && r.rating <= 2 ? -1 : 0; b[5].forEach(t => GR_TAGS[t] = (GR_TAGS[t] || 0) + w); });
+    renderBooks();
+    const stars = n => n ? "★".repeat(n) + "☆".repeat(5 - n) : "not rated";
+    const recent = (gr.read || []).slice(0, 4);
+    $("goodreads").innerHTML = `<div class="gr">${gr.current && gr.current.length ? `<b>📖 Currently reading:</b> ${gr.current.map(b => `<i>${esc(b.title)}</i>`).join(", ")}<br>` : ""}
+      ${recent.length ? `<b>Recently finished:</b> ${recent.map(b => `<i>${esc(b.title)}</i> <span class="stars">${stars(b.rating)}</span>`).join(" · ")}` : ""}
+      <div class="note">Synced from Goodreads: ${gr.read.length} books on your Read shelf. Books you've read never show up as picks, and your star ratings steer the recommendations.</div></div>`;
+  } else $("goodreads").innerHTML = '<p class="note">Connect Goodreads to skip books you\'ve read and learn from your star ratings (see the setup steps).</p>';
+};
+
+/* ================= Mile High desk ================= */
+(function(){
+  const f = pick(DENVER_FACTS, 13);
+  $("denfact").innerHTML = `<div class="factbox"><p class="dropcap" style="margin:0">${esc(f[0])}</p><div class="btns"><a class="btn sm"${blank} href="${f[2]}">Learn more: ${esc(f[1])}</a></div></div>`;
+  const todayN = M * 100 + D, h = DENVER_HISTORY.map(x => [x[0] * 100 + x[1], x]);
+  const exact = h.filter(([n]) => n === todayN).map(x => x[1]);
+  let html = "";
+  const row = (x, lab) => `<li><b>${x[2]}</b>${lab ? `<span class="tag mint">${lab}</span>` : ""}${esc(x[3])} <a class="muted" style="font-size:12px"${blank} href="${x[4]}">more</a></li>`;
+  if (exact.length) html = `<p class="meta" style="margin:0 0 4px">On this date</p><ul class="otd">${exact.map(x => row(x)).join("")}</ul>`;
+  else {
+    const dist = n => { let k = n - todayN; return k; };
+    const next = h.filter(([n]) => n > todayN).sort((a, b) => a[0] - b[0])[0] || h.sort((a, b) => a[0] - b[0])[0];
+    const prev = h.filter(([n]) => n < todayN).sort((a, b) => b[0] - a[0])[0] || h.sort((a, b) => b[0] - a[0])[0];
+    const md = x => new Date(2000, x[0] - 1, x[1]).toLocaleDateString("en-US", {month: "short", day: "numeric"});
+    html = `<p class="note" style="margin:0 0 6px">Nothing on file for today's exact date, so here's the nearest Denver history on either side:</p><ul class="otd">${row(prev[1], md(prev[1]))}${row(next[1], md(next[1]))}</ul>`;
+  }
+  $("denhist").innerHTML = html + '<div id="denhist-wiki"></div>';
+  fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/${String(M).padStart(2, "0")}/${String(D).padStart(2, "0")}`).then(r => r.json()).then(j => {
+    const hits = (j.events || []).filter(e => /denver|colorado/i.test(e.text)).slice(0, 3);
+    if (hits.length) $("denhist-wiki").innerHTML = `<p class="meta" style="margin:10px 0 0">Also on this date (Wikipedia)</p><ul class="otd">${hits.map(e => `<li><b>${e.year}</b>${esc(e.text)}</li>`).join("")}</ul>`;
+  }).catch(() => {});
+  const c = pick(COLORADO_HISTORY, 7);
+  $("cohist").innerHTML = `<div class="factbox"><p class="dropcap" style="margin:0">${esc(c[0])}</p><div class="btns"><a class="btn sm"${blank} href="${c[1]}">Read more</a><a class="btn sm"${blank} href="https://www.historycolorado.org/">History Colorado</a></div></div>`;
+})();
+
+/* ================= Pokémon of the day (Gen 3+) ================= */
+(function(){
+  const lo = 252, hi = 1025, id = lo + (((DAY * 37 + 11) % (hi - lo + 1)) + (hi - lo + 1)) % (hi - lo + 1);
+  const REG = {"generation-iii": "Gen 3 · Hoenn", "generation-iv": "Gen 4 · Sinnoh", "generation-v": "Gen 5 · Unova", "generation-vi": "Gen 6 · Kalos", "generation-vii": "Gen 7 · Alola", "generation-viii": "Gen 8 · Galar", "generation-ix": "Gen 9 · Paldea"};
+  const COL = {fire:"#e8743b",water:"#3b8ee8",grass:"#4caf50",electric:"#e8c13b",psychic:"#e85b8a",ice:"#6cc9d9",dragon:"#6b5be8",dark:"#5a4a42",fairy:"#e89bd0",normal:"#a8a878",fighting:"#c03028",flying:"#8fa3e8",poison:"#9b4fb0",ground:"#c9a75a",rock:"#b8a038",bug:"#99b32c",ghost:"#705898",steel:"#9aa0b0"};
+  Promise.all([fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`).then(r => r.json()), fetch(`https://pokeapi.co/api/v2/pokemon/${id}`).then(r => r.json())]).then(([s, p]) => {
+    const en = arr => (arr || []).filter(x => x.language.name === "en");
+    const name = (en(s.names)[0] || {}).name || s.name, genus = (en(s.genera)[0] || {}).genus || "";
+    const flav = (en(s.flavor_text_entries).slice(-1)[0] || {}).flavor_text || "";
+    const art = (p.sprites.other && p.sprites.other["official-artwork"] && p.sprites.other["official-artwork"].front_default) || p.sprites.front_default;
+    const done = store.get("pkreveal", {})[DEN] === id;
+    $("pokemon").innerHTML = `<div class="feature"><div><div class="pic" id="pk-pic" style="cursor:pointer;background:#fff"><img src="${esc(art)}" alt="Pokémon of the day" style="${done ? "" : "filter:brightness(0)"}"></div><div class="cap" id="pk-cap">${done ? "" : "Who's that Pokémon? Tap to reveal"}</div></div>
+      <div><div class="meta">${esc(REG[s.generation.name] || s.generation.name)} · #${id}${s.is_legendary ? " · Legendary" : s.is_mythical ? " · Mythical" : ""}</div>
+      <h3 id="pk-name" style="${done ? "" : "filter:blur(7px)"}">${esc(name)}</h3><p class="pron">${esc(genus)}</p>
+      <div>${p.types.map(t => `<span class="tag" style="background:${COL[t.type.name] || "#888"}">${esc(t.type.name)}</span>`).join("")}</div>
+      <p style="font-size:14.5px">${esc(flav.replace(/[\f\n\r]+/g, " "))}</p>
+      <div class="btns"><a class="btn sm"${blank} href="https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(name.replace(/ /g, "_"))}_(Pok%C3%A9mon)">Bulbapedia</a><a class="btn sm"${blank} href="https://pokemongo.fandom.com/wiki/${encodeURIComponent(name.replace(/ /g, "_"))}">In Pokémon GO</a></div></div></div>`;
+    $("pk-pic").onclick = () => { $("pk-pic").querySelector("img").style.filter = ""; $("pk-name").style.filter = ""; $("pk-cap").textContent = ""; const r = store.get("pkreveal", {}); r[DEN] = id; store.set("pkreveal", r); };
+  }).catch(() => { $("pokemon").innerHTML = '<p class="muted">The Pokédex is offline right now.</p>'; });
+})();
+
+/* ================= Clan cat ================= */
+function renderClanCat(){
+  const book = +store.get("wbook", WARRIORS_BOOK_DEFAULT) || 1, pool = CLAN_CATS.filter(c => c[5] <= book), c = pick(pool, 19);
+  $("clancat").innerHTML = `<div class="factbox"><span class="tag alt">${esc(c[1])}</span><h4 style="margin-top:6px">${esc(c[0])}</h4>
+    <dl class="facts"><dt>Role</dt><dd>${esc(c[2])}</dd><dt>Looks</dt><dd>${esc(c[3])}</dd></dl><p style="margin:4px 0 0;font-size:14.5px">${esc(c[4])}</p>
+    <p class="note">First appears in <i>${esc(WARRIORS_BOOKS[c[5] - 1])}</i>. Spoiler-safe: only cats introduced up to the book you're on, described as they first appear.</p>
+    <label class="note">I'm reading: <select id="wbook">${WARRIORS_BOOKS.map((b, i) => `<option value="${i + 1}"${i + 1 === book ? " selected" : ""}>${i + 1}. ${esc(b)}</option>`).join("")}</select></label></div>`;
+  $("wbook").onchange = e => { store.set("wbook", +e.target.value); renderClanCat(); };
+}
+renderClanCat();
+
+/* ================= ASL ================= */
+(function(){
+  const w = pick(ASL_WORDS, 29), n = pick(ASL_NOTES, 3), slug = w[0].replace(/ /g, "-");
+  $("asl").innerHTML = `<div class="factbox"><span class="tag mint">${esc(w[1])}</span><h4 style="margin-top:6px;font-size:26px">${esc(w[0].toUpperCase())}</h4>
+    <div class="btns"><a class="btn sm pk"${blank} href="https://www.signasl.org/sign/${encodeURIComponent(slug)}">Watch it (SignASL)</a><a class="btn sm"${blank} href="https://www.google.com/search?q=${encodeURIComponent("site:lifeprint.com " + w[0])}">Lifeprint</a><a class="btn sm"${blank} href="https://www.handspeak.com/word/search/index.php?f=${encodeURIComponent(w[0])}">Handspeak</a></div>
+    <p class="note">Try it before you watch: how would you sign it? Then compare with more than one video, since regional variations are common.</p>
+    <div class="tip"><b>${esc(n[0])}</b>${esc(n[1])}</div></div>`;
+})();
+
+/* ================= Maker's corner ================= */
+(function(){
+  const p = pick(PRINT_IDEAS, 5);
+  $("print").innerHTML = `<div class="factbox"><h4>${esc(p[0])}</h4><p style="margin:0;font-size:14.5px">${esc(p[1])}</p><div class="tip"><b>Print tip</b>${esc(p[3])}</div>
+    <div class="btns"><a class="btn sm pk"${blank} href="https://www.printables.com/search/models?q=${encodeURIComponent(p[2])}">Find models on Printables</a><a class="btn sm"${blank} href="https://makerworld.com/en/search/models?keyword=${encodeURIComponent(p[2])}">MakerWorld</a></div></div>`;
+  const g = pick(GLASS_PIECES, 3), f = pick(GLASS_FACTS, 8);
+  $("glass").innerHTML = `<div class="feature"><div><div class="pic" id="gl-pic"><div class="ph">Lighting the window…</div></div><div class="cap">Photo via Wikipedia</div></div>
+    <div><h3 style="font-size:23px">${esc(g[0])}</h3><p class="pron">${esc(g[2])}</p><p style="margin:4px 0;font-size:14.5px">${esc(g[3])}</p>
+    <div class="tip"><b>${esc(f[0])} fact</b>${esc(f[1])}</div>
+    <div class="btns"><a class="btn sm"${blank} href="${W(g[1])}">Read more</a><a class="btn sm"${blank} href="${f[0] === "Depression glass" ? W("Depression glass") : W("Stained glass")}">${esc(f[0])} 101</a></div></div></div>`;
+  wiki(g[1]).then(w => { $("gl-pic").innerHTML = w && w.img ? `<img src="${esc(w.img)}" alt="${esc(g[0])}">` : `<div class="ph">${esc(g[0])}</div>`; });
+})();
+
+/* ================= Kitchen & fitness ================= */
+(function(){
+  const r = pick(RECIPES, 2);
+  $("recipe").innerHTML = `<div class="factbox"><h4>${esc(r[0])}</h4><p class="meta" style="margin:0 0 8px">⏱ ${esc(r[1])} · vegetarian</p>
+    <div class="rcp"><div><b>You'll need</b><ul>${r[2].map(i => `<li>${esc(i)}</li>`).join("")}</ul></div><div><b>Steps</b><ol>${r[3].map(i => `<li>${esc(i)}</li>`).join("")}</ol></div></div>
+    <div class="tip"><b>Tip</b>${esc(r[4])}</div></div>`;
+  const h = pick(HEALTH, 4);
+  $("health").innerHTML = `<div class="factbox"><div class="tip" style="margin-top:0"><b>Tip of the day</b>${esc(h[0])}</div><p style="margin:10px 0 0;font-size:14.5px"><b style="font:600 12px var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--berry)">Why it works:</b> ${esc(h[1])}</p></div>`;
+  const pair = pick(WORKOUT_PAIRS, 0);
+  const card = w => `<div class="wo"><div class="wo-h"><span class="tag ${w[2] === "Gym" ? "" : "alt"}">${esc(w[2])}</span><span class="meta">${esc(w[3])}</span></div><h4>${esc(w[0])}</h4><p class="meta" style="margin:-2px 0 8px">Targets: ${esc(w[1])}</p>
+    <ol>${w[4].map(([e, rx]) => `<li><a${blank} href="${YT("how to do " + e.replace(/\(.*\)/, "") + " proper form")}">${esc(e)}</a> <span class="rx">${esc(rx)}</span><div class="cue">${esc(EX[e] || "")}</div></li>`).join("")}</ol>
+    <div class="tip"><b>Coach's note</b>${esc(w[5])}</div></div>`;
+  $("workouts").innerHTML = `<div class="r-wo">${card(WORKOUTS[pair[0]])}${card(WORKOUTS[pair[1]])}</div><p class="note">Two options that hit different areas, so you can pick whichever your body is ready for. Tap any exercise to watch how it's done.</p>`;
+})();
+
+/* ================= YouTube, games, ideas, deep dive ================= */
+(function(){
+  const v = pick(YT_VIDEOS, 6);
+  $("ytvid").innerHTML = `<div class="rec feat"><span class="where YouTube">YouTube</span><span class="by">${esc(v[1])}</span><h4 style="margin-top:4px">${esc(v[0])}</h4><p>${esc(v[2])}</p><div class="fb"><a${blank} href="${YT(v[3])}">Find it on YouTube</a></div></div>`;
+
+  const today = denDate(0);
+  const when = s => { if (/^\d{4}-\d{2}-\d{2}$/.test(s)) { const [a, b, c] = s.split("-").map(Number); const dt = new Date(a, b - 1, c), n = Math.round((dt - today) / 86400000);
+      return [n, `${dt.toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"})} · ${n > 1 ? n + " days" : n === 1 ? "tomorrow" : n === 0 ? "out today!" : "out now"}`]; }
+    if (/^\d{4}-\d{2}$/.test(s)) { const [a, b] = s.split("-").map(Number); return [Math.round((new Date(a, b - 1, 15) - today) / 86400000), new Date(a, b - 1, 1).toLocaleDateString("en-US", {month: "long", year: "numeric"})]; }
+    return [9999, s]; };
+  const mine = MY_GAMES.map(g => ({...g, mine: true})), recs = UPCOMING_GAMES.map(g => ({title: g[0], date: g[1], platform: g[2], note: g[3], flag: g[4]}));
+  const all = [...mine, ...recs].map(g => ({...g, w: when(g.date)})).filter(g => g.w[0] > -30).sort((a, b) => a.w[0] - b.w[0]);
+  $("games").innerHTML = `<ul class="news">${all.map(g => `<li>${g.mine ? '<span class="tag">On my list</span>' : '<span class="tag alt">Might like</span>'}<a${blank} href="https://store.steampowered.com/search/?term=${encodeURIComponent(g.title)}">${esc(g.title)}</a>
+    <div class="meta">${esc(g.w[1])}${g.platform ? " · " + esc(g.platform) : ""}</div>${g.note ? `<div style="font-size:14px">${esc(g.note)}${g.flag ? ` <span class="muted">(${esc(g.flag)})</span>` : ""}</div>` : ""}</li>`).join("")}</ul>
+    ${mine.length ? "" : '<p class="note">Add your most anticipated games to <code>config.js</code> and they\'ll show here with countdowns.</p>'}`;
+  const o = pick(GAMES_OUT_NOW, 4);
+  $("game-out").innerHTML = `<div class="factbox"><span class="tag mint">Out now · no combat</span><h4 style="margin-top:6px">${esc(o[0])}</h4><p class="meta" style="margin:0 0 6px">${esc(o[1])}</p><p style="margin:0;font-size:14.5px">${esc(o[2])}</p>
+    <div class="btns"><a class="btn sm"${blank} href="https://store.steampowered.com/search/?term=${encodeURIComponent(o[0])}">Steam</a><a class="btn sm"${blank} href="https://www.protondb.com/search?q=${encodeURIComponent(o[0])}">Steam Deck check</a></div></div>`;
+
+  const a = pick(AI_IDEAS, 8);
+  $("aiidea").innerHTML = `<div class="factbox"><h4>💡 ${esc(a[0])}</h4><p style="margin:0;font-size:14.5px">${esc(a[1])}</p><div class="tip"><b>How to build it</b>${esc(a[2])}</div></div>`;
+  const s = pick(SIDE_MONEY, 12);
+  $("money").innerHTML = `<div class="factbox"><h4>💸 ${esc(s[0])}</h4><p style="margin:0;font-size:14.5px">${esc(s[1])}</p><p class="meta" style="margin:8px 0 0">Realistic pay: ${esc(s[2])}</p><div class="tip"><b>Smart move</b>${esc(s[3])}</div></div>`;
+
+  const dd = pick(DEEP_DIVES, 9);
+  $("deepdive").innerHTML = `<div class="dd"><h3>${esc(dd[0])}</h3><p class="dropcap" style="font-size:16.5px">${esc(dd[1])}</p><p class="note" style="margin-top:0"><b>Why you'll like it:</b> ${esc(dd[2])}</p>
+    <h4 style="font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:12px 0 6px">Go deeper</h4><div class="btns">${dd[3].map(([l, u]) => `<a class="btn sm"${blank} href="${u}">${esc(l)}</a>`).join("")}</div>
+    <p class="note">Sources are encyclopedias, museums, national parks and official sites. Wikipedia articles list their own sources at the bottom if you want to check a claim.</p></div>`;
+})();

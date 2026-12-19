@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Jenquirer</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Lora:ital,wght@0,400;0,600;1,400&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fff6f9; --paper2:#fdeaf1; --ink:#2b1a24; --muted:#7b5f6d; --rule:#2b1a24;
+  --pink:#d63370; --rose:#f4b6cc; --blush:#fbd9e5; --berry:#8a1c4a; --mint:#2f7d6a;
+  --head:'Playfair Display',Georgia,serif; --body:'Lora',Georgia,serif; --label:'Oswald','Arial Narrow',sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper2);color:var(--ink);font:16px/1.55 var(--body)}
+a{color:inherit}
+.paper{max-width:1180px;margin:0 auto;background:var(--paper);padding:20px 30px 40px;box-shadow:0 0 0 1px #e9c6d4,0 10px 40px rgba(138,28,74,.12);
+  background-image:radial-gradient(rgba(214,51,112,.045) 1px,transparent 1px);background-size:6px 6px}
+/* ---------- masthead ---------- */
+.ears{display:flex;justify-content:space-between;align-items:center;font:12px var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);gap:10px}
+.ears .box{border:1px solid var(--rose);padding:6px 10px;border-radius:2px;background:#fff;max-width:240px;line-height:1.35}
+.mast{text-align:center;padding:6px 0 4px}
+.mast h1{font-family:'UnifrakturMaguntia',serif;font-weight:400;font-size:clamp(48px,10vw,108px);line-height:1;margin:6px 0 2px;color:var(--ink);letter-spacing:.01em}
+.mast h1 .pk{color:var(--pink)}
+.tagline{font:italic 600 clamp(14px,2.2vw,19px) var(--head);color:var(--berry);margin:0}
+.dateline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:3px double var(--rule);border-bottom:3px double var(--rule);margin:12px 0 0;padding:6px 2px;
+  font:13px var(--label);letter-spacing:.1em;text-transform:uppercase}
+.cameos{display:flex;justify-content:center;gap:clamp(8px,2vw,26px);margin:16px 0 4px;flex-wrap:wrap}
+.cameo{width:clamp(78px,13vw,118px);text-align:center;font:11px/1.25 var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--berry)}
+.cameo .ph{width:100%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--pink),0 4px 12px rgba(138,28,74,.25);overflow:hidden;background:var(--blush) center/cover no-repeat;margin-bottom:6px}
+.cameo-cap{text-align:center;font:italic 13px var(--body);color:var(--muted);margin:0 0 6px}
+/* ---------- layout ---------- */
+.row{display:grid;gap:0 30px;margin-top:22px}
+.r-main{grid-template-columns:1.7fr 1fr}
+.r-2{grid-template-columns:1fr 1fr}
+.r-3{grid-template-columns:1fr 1fr 1fr}
+.r-wide{grid-template-columns:1.25fr 1fr}
+.col-rule>*+*{border-left:1px solid var(--rule);padding-left:30px}
+section{min-width:0}
+.kicker{font:600 15px var(--label);letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);display:flex;align-items:center;gap:8px}
+.kicker svg{width:17px;height:17px;color:var(--pink);flex:none}
+.kicker .sub{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--muted);letter-spacing:.08em}
+.banner{text-align:center;margin:34px 0 4px;padding:10px 0 12px;border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);background:linear-gradient(var(--blush),transparent)}
+.banner h2{font:800 clamp(26px,4vw,38px)/1.05 var(--head);margin:0}
+.banner p{margin:4px 0 0;font:italic 15px var(--body);color:var(--berry)}
+.paws{display:block;width:100%;height:26px;margin:26px 0 0;color:var(--rose)}
+.muted{color:var(--muted)} .loading{color:var(--muted);font-style:italic}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+/* ---------- news ---------- */
+.lead h3{font:800 clamp(24px,3.3vw,34px)/1.12 var(--head);margin:0 0 6px}
+.lead h3 a{text-decoration:none} .lead h3 a:hover{color:var(--pink)}
+.meta{font:12px var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.news{list-style:none;margin:12px 0 0;padding:0}
+.news li{padding:9px 0;border-top:1px dotted #c9a4b4}
+.news li a{font:600 16.5px/1.3 var(--head);text-decoration:none} .news li a:hover{color:var(--pink)}
+.news.cols{columns:2;column-gap:28px} .news.cols li{break-inside:avoid}
+.tag{display:inline-block;font:600 10.5px var(--label);letter-spacing:.1em;text-transform:uppercase;background:var(--pink);color:#fff;padding:1px 6px;border-radius:2px;margin-right:6px;vertical-align:2px}
+.tag.alt{background:var(--berry)} .tag.mint{background:var(--mint)} .tag.new{background:#e8a317;color:#2b1a24}
+.less{border:0;background:none;color:var(--muted);font:11px var(--label);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:0;margin-left:6px;text-decoration:underline dotted}
+/* ---------- weather ---------- */
+.wx-now{display:flex;align-items:center;gap:14px}
+.wx-now .big{font:800 54px/1 var(--head)}
+.wx-now .ic{font-size:44px}
+.snowbar{margin:12px 0 8px;padding:8px 10px;background:#fff;border:2px solid var(--pink);font:600 14px var(--label);letter-spacing:.04em;text-transform:uppercase;color:var(--berry);text-align:center}
+.wx-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.wx-day{background:#fff;border:1px solid #edcfdb;padding:6px 2px;font-size:13px;line-height:1.3}
+.wx-day b{font:600 12px var(--label);letter-spacing:.08em;text-transform:uppercase;display:block}
+.wx-day .e{font-size:22px;display:block;margin:2px 0}
+.wx-day .snow{display:block;margin-top:3px;font:600 13px var(--label);color:var(--pink)}
+.wx-day .snow.none{color:#c4a9b6;font-weight:400}
+.wx-day.snowy{background:linear-gradient(#fff,#fde3ee);border-color:var(--pink)}
+/* ---------- feature cards ---------- */
+.feature{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:18px;align-items:start}
+.feature .pic{width:100%;border:1px solid var(--ink);padding:5px;background:#fff;box-shadow:4px 4px 0 var(--rose)}
+.feature .pic img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;background:var(--paper2)}
+.feature .pic .ph{aspect-ratio:3/4;background:var(--blush);display:flex;align-items:center;justify-content:center;text-align:center;font:600 14px var(--label);color:var(--berry);padding:10px}
+.cap{font:italic 12px var(--body);color:var(--muted);margin-top:4px;text-align:center}
+.feature h3{font:800 28px/1.1 var(--head);margin:0}
+.pron{font:italic 14px var(--body);color:var(--berry);margin:2px 0 8px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14.5px;margin:8px 0}
+.facts dt{font:600 12px var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.facts dd{margin:0}
+.dropcap::first-letter{float:left;font:800 54px/.85 var(--head);color:var(--pink);padding:4px 8px 0 0}
+.factbox{background:#fff;border:1px solid var(--rose);padding:14px 16px}
+.factbox .pic-s{float:right;width:42%;max-width:190px;margin:0 0 8px 12px;border:1px solid var(--ink);padding:4px;background:#fff}
+.factbox .pic-s img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.factbox h4{font:800 20px var(--head);margin:0 0 6px}
+.tarot-card{width:100%;max-width:220px}
+.tarot-card img.rev{transform:rotate(180deg)}
+.updown{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.updown div{background:#fff;border:1px solid var(--rose);padding:8px 10px;font-size:14.5px}
+.updown b{display:block;font:600 12px var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--pink)}
+.tip{background:var(--blush);border-left:4px solid var(--pink);padding:10px 12px;font-size:14.5px;margin:10px 0 0}
+.tip b{font:600 12px var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--berry);display:block}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{display:inline-block;font:600 12px var(--label);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1.5px solid var(--ink);padding:6px 10px;background:#fff;cursor:pointer;color:var(--ink)}
+.btn:hover{background:var(--ink);color:#fff}
+.btn.pk{border-color:var(--pink);color:var(--pink)} .btn.pk:hover{background:var(--pink);color:#fff}
+.btn.sm{font-size:11px;padding:4px 8px}
+/* ---------- crime desk ---------- */
+.case{background:#fff;border:1px solid var(--ink);padding:14px 16px;margin-bottom:16px;position:relative}
+.case h4{font:800 22px/1.15 var(--head);margin:0}
+.case .subt{font:12px var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 8px}
+.case .status{font-size:14.5px;margin:0 0 8px}
+.case ul.watch{margin:6px 0 8px;padding-left:18px;font-size:14px}
+.case .news li a{font-size:15px}
+.case .newflag{position:absolute;top:-11px;right:12px;background:#e8a317;color:var(--ink);font:600 12px var(--label);letter-spacing:.1em;padding:3px 8px;text-transform:uppercase}
+.otd li{font-size:14.5px;padding:7px 0;border-top:1px dotted #c9a4b4;list-style:none}
+.otd{margin:0;padding:0} .otd b{font:600 15px var(--label);color:var(--pink);margin-right:6px}
+/* ---------- recs ---------- */
+.rec{background:#fff;border:1px solid var(--ink);padding:14px 16px;margin-bottom:14px}
+.rec.feat{box-shadow:5px 5px 0 var(--rose)}
+.rec h4{font:800 21px/1.15 var(--head);margin:0 0 2px}
+.rec .by{font:12px var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rec p{margin:6px 0 0;font-size:14.5px}
+.rec .book{display:grid;grid-template-columns:86px 1fr;gap:14px}
+.rec .cover{width:86px;aspect-ratio:2/3;background:var(--blush) center/cover;border:1px solid #d9b3c3;display:flex;align-items:center;justify-content:center;text-align:center;font:600 10px var(--label);color:var(--berry);padding:4px}
+.fb{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fb button{font:600 11px var(--label);letter-spacing:.06em;text-transform:uppercase;border:1px solid #c9a4b4;background:var(--paper);padding:5px 9px;cursor:pointer;color:var(--ink)}
+.fb button.no:hover{background:#f3e6ea;border-color:var(--muted)}
+.fb button.yes{border-color:var(--pink);color:var(--pink)} .fb button.yes:hover{background:var(--pink);color:#fff}
+.fb a{font:600 11px var(--label);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border:1px solid var(--ink);text-decoration:none;background:#fff}
+.where{display:inline-block;font:600 10.5px var(--label);letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;color:#fff;border-radius:2px;margin-right:6px;vertical-align:2px}
+.where.Netflix{background:#b20710} .where.YouTube{background:#c4302b}
+/* ---------- queen ---------- */
+.queen .pic{position:relative;cursor:pointer}
+.queen .veil{position:absolute;inset:5px;background:rgba(43,26,36,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:600 15px var(--label);letter-spacing:.08em;text-transform:uppercase;padding:10px}
+.queen .veil span{font:italic 13px var(--body);text-transform:none;letter-spacing:0;margin-top:6px;color:var(--rose)}
+.crown{font-size:13px;background:linear-gradient(90deg,#fde3ee,#fff);border:1px solid var(--rose);padding:6px 10px;margin:8px 0;font-style:italic}
+/* ---------- events ---------- */
+.ev-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 30px}
+.ev-cols>div+div{border-left:1px solid var(--rule);padding-left:30px}
+.ev{list-style:none;margin:0;padding:0}
+.ev h4{font:600 14px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.ev li{padding:10px 0;border-top:1px dotted #c9a4b4;position:relative}
+.ev .t{font:600 17px/1.25 var(--head);text-decoration:none} .ev .t:hover{color:var(--pink)}
+.ev .w{font-size:13.5px;color:var(--muted);margin-top:2px}
+.ev .d{font-size:13.5px;margin-top:3px}
+.badge{display:inline-block;font:600 11px var(--label);letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border-radius:2px;margin-top:5px;margin-right:6px}
+.badge.free{background:var(--mint);color:#fff} .badge.paid{background:var(--berry);color:#fff}
+.ev .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ev .acts a,.ev .acts button{font:600 10.5px var(--label);letter-spacing:.06em;text-transform:uppercase;border:1px solid #c9a4b4;background:#fff;padding:3px 7px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.ev .acts .buy{border-color:var(--pink);color:var(--pink)}
+.ev li.star .t::before{content:"★ ";color:#e8a317}
+/* ---------- pogo ---------- */
+.pogo{background:linear-gradient(135deg,#fff 0%,#fdeaf1 100%);border:2px solid var(--ink);padding:18px 20px;margin-top:22px}
+.pogo .alert{background:#1e6fb8;color:#fff;font:600 14px var(--label);letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;margin-bottom:12px}
+.pev{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px dotted #c9a4b4}
+.pev img{width:70px;height:44px;object-fit:cover;border:1px solid #d9b3c3;background:#fff}
+.pev .n{font:600 15.5px/1.25 var(--head);text-decoration:none}
+.pev .when{font-size:12.5px;color:var(--muted)}
+.raids{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.raid{background:#fff;border:1px solid #d9b3c3;padding:6px 8px;text-align:center;width:92px;font-size:12px;line-height:1.25}
+.raid img{width:56px;height:56px;object-fit:contain;display:block;margin:0 auto 2px}
+.raid .tier{font:600 10px var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--pink)}
+/* ---------- dog game ---------- */
+.dog{display:grid;grid-template-columns:minmax(220px,380px) 1fr;gap:22px;align-items:start}
+.dog .photo{border:1px solid var(--ink);padding:6px;background:#fff;box-shadow:5px 5px 0 var(--rose)}
+.dog .photo img{display:block;width:100%;max-height:380px;object-fit:contain;background:var(--paper2)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opts button{font:600 16px var(--head);padding:12px 10px;border:1.5px solid var(--ink);background:#fff;cursor:pointer;text-align:left;color:var(--ink)}
+.opts button:hover:not([disabled]){background:var(--blush)}
+.opts button.right{background:var(--mint);color:#fff;border-color:var(--mint)}
+.opts button.wrong{background:#f3d4dc;text-decoration:line-through}
+.verdict{font:800 22px var(--head);margin:12px 0 4px}
+.streak{font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--berry)}
+/* ---------- footer ---------- */
+footer{margin-top:34px;border-top:3px double var(--rule);padding-top:14px;font-size:13.5px;color:var(--muted);text-align:center}
+footer .btns{justify-content:center}
+.taste{background:#fff;border:1px dashed var(--pink);padding:14px 16px;margin-top:22px;font-size:14.5px}
+.taste h4{font:800 19px var(--head);margin:0 0 4px;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{font:600 11px var(--label);letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:10px;background:var(--blush);color:var(--berry)}
+.chip.neg{background:#eee;color:#777}
+/* ---------- week & countdown ---------- */
+#bday-banner .bb{background:var(--pink);color:#fff;font:600 15px var(--label);letter-spacing:.05em;text-align:center;padding:8px 12px;margin-top:12px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk-day{background:#fff;border:1px solid #edcfdb;padding:5px 6px;min-height:70px;font-size:12px;line-height:1.3;min-width:0}
+.wk-day.today{border:2px solid var(--pink)}
+.wk-day b{display:block;font:600 11px var(--label);letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.wk-day b span{color:var(--pink)}
+.wk-ev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--pink);padding-left:4px;margin-top:2px}
+.wk-ev.fr{border-color:#3b7dd8} .wk-ev i{font-style:normal;color:var(--muted)}
+.wk-none,.wk-more{color:#c4a9b6;font-style:italic}
+.wk-foot{font-size:12.5px;margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pink)} .dot.fr{background:#3b7dd8}
+details#cal-set{margin-top:6px} details#cal-set summary{display:none}
+#cal-set-body{background:#fff;border:1px dashed var(--pink);padding:12px;font-size:13.5px}
+#cal-set-body label{display:block;margin-bottom:8px;font:600 12px var(--label);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#cal-set-body input:not([type=checkbox]){display:block;width:100%;font:14px var(--body);padding:6px;border:1px solid #d9b3c3;margin-top:3px}
+.cs-row{display:flex;gap:16px;flex-wrap:wrap} .ck{display:flex!important;align-items:center;gap:6px}
+.cd{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:baseline;padding:4px 4px;border-top:1px dotted #c9a4b4;font-size:14px}
+.cd-n{font:600 13px var(--label);color:var(--pink);text-transform:uppercase;letter-spacing:.04em} .cd-d{font-size:12px;color:var(--muted)}
+.cd.now{background:var(--blush)}
+/* ---------- new sections ---------- */
+.rcp{display:grid;grid-template-columns:1fr 1.3fr;gap:14px;font-size:14px}
+.rcp b{font:600 12px var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--pink)}
+.rcp ul,.rcp ol{margin:4px 0 0;padding-left:18px} .rcp li{margin-bottom:3px}
+.r-wo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.wo{background:#fff;border:1px solid var(--ink);padding:14px 16px;box-shadow:4px 4px 0 var(--rose)}
+.wo-h{display:flex;justify-content:space-between;align-items:center}
+.wo h4{font:800 21px var(--head);margin:6px 0 2px}
+.wo ol{padding-left:20px;margin:0;font-size:14.5px} .wo li{margin-bottom:7px}
+.wo li a{font-weight:600;text-decoration:underline dotted var(--pink)} .wo .rx{font:600 12.5px var(--label);color:var(--berry);margin-left:4px}
+.wo .cue{font-size:12.5px;color:var(--muted);line-height:1.35}
+.gr{background:#fff;border:1px solid var(--rose);padding:10px 12px;font-size:14px;margin-bottom:14px} .stars{color:#e8a317;letter-spacing:1px}
+.dd{background:#fff;border:2px solid var(--ink);padding:18px 22px;box-shadow:6px 6px 0 var(--rose)}
+.dd h3{font:800 30px/1.15 var(--head);margin:0 0 8px}
+.add{font:600 10.5px var(--label);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--pink);background:var(--pink);color:#fff;padding:3px 7px;cursor:pointer}
+.add.done{background:var(--mint);border-color:var(--mint)}
+select{font:14px var(--body)}
+/* ---------- responsive ---------- */
+@media (max-width:860px){
+  .paper{padding:14px 16px 30px}
+  .r-main,.r-2,.r-3,.r-wide,.ev-cols{grid-template-columns:1fr}
+  .col-rule>*+*,.ev-cols>div+div{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:16px;margin-top:20px}
+  .news.cols{columns:1}
+  .ears .box.hide-m{display:none}
+  .wx-days{grid-template-columns:repeat(4,1fr)}
+  .wk{grid-template-columns:repeat(4,1fr)} .r-wo,.rcp{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .feature,.dog,.rec .book{grid-template-columns:1fr}
+  .feature .pic{max-width:260px;margin:0 auto}
+  .updown,.opts{grid-template-columns:1fr}
+  .dateline{justify-content:center;text-align:center}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- A cat paw print: four toe beans and a three-lobed main pad -->
+  <symbol id="paw" viewBox="0 0 64 64"><g fill="currentColor">
+    <ellipse cx="13" cy="25" rx="6.2" ry="8" transform="rotate(-22 13 25)"/>
+    <ellipse cx="25" cy="13.5" rx="6.6" ry="8.6" transform="rotate(-7 25 13.5)"/>
+    <ellipse cx="39" cy="13.5" rx="6.6" ry="8.6" transform="rotate(7 39 13.5)"/>
+    <ellipse cx="51" cy="25" rx="6.2" ry="8" transform="rotate(22 51 25)"/>
+    <path d="M32 30c-5.2 0-8.4 4.3-11.3 8.5-2.5 3.6-7.3 6.2-7.3 11.6 0 5.2 4.3 8.4 9 8.4 3.9 0 6.2-2 9.6-2s5.7 2 9.6 2c4.7 0 9-3.2 9-8.4 0-5.4-4.8-8-7.3-11.6C40.4 34.3 37.2 30 32 30z"/>
+  </g></symbol>
+</defs></svg>
+
+<div class="paper">
+  <header>
+    <div class="ears">
+      <div class="box" id="ear-left">Denver · Salisbury · Wherever the cats are</div>
+      <div class="box hide-m" id="ear-right">Updated twice daily, purr-ofread never</div>
+    </div>
+    <div class="mast">
+      <h1>The Jen<span class="pk">q</span>uirer</h1>
+      <p class="tagline">All the Mews That's Fit to Print</p>
+    </div>
+    <div class="dateline">
+      <span id="vol">Vol. I · No. 1</span>
+      <span id="dl-date"></span>
+      <span>Denver Edition · Free to Every Cat Lady</span>
+    </div>
+    <div class="cameos" id="cameos"></div>
+    <p class="cameo-cap">Today's Cover Cats</p>
+    <div id="bday-banner"></div>
+  </header>
+
+  <div class="row r-main col-rule" style="margin-top:14px">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>My Week</h2>
+      <div id="week"></div>
+      <details id="cal-set"><summary>Calendar settings</summary><div id="cal-set-body"></div></details>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Dates to Remember</h2>
+      <div id="countdown"></div>
+    </section>
+  </div>
+
+  <!-- ===== DENVER ===== -->
+  <div class="row r-main col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Denver News<span class="sub" id="upd"></span></h2>
+      <div id="denver"><p class="loading">Stretching, yawning, fetching the paper…</p></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Denver Weather<span class="sub">7-day</span></h2>
+      <div id="wx"><p class="loading">Checking which windowsill is sunniest…</p></div>
+    </section>
+  </div>
+
+  <svg class="paws" id="paws1"></svg>
+
+  <div class="row r-2 col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Hometown: Salisbury, Mass.</h2>
+      <div id="salisbury"><p class="loading">Calling up the coast…</p></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Around the World</h2>
+      <div id="world"><p class="loading">Loading…</p></div>
+    </section>
+  </div>
+
+  <div class="row r-2 col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Industry Watch: PPC &amp; Marketing</h2>
+      <div id="industry"><p class="loading">Checking the auction…</p></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Paleontology News</h2>
+      <div id="paleo"><p class="loading">Brushing off the fossils…</p></div>
+    </section>
+  </div>
+  <div class="row r-2 col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Science News</h2>
+      <div id="science"><p class="loading">Loading…</p></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Good News</h2>
+      <div id="goodnews"><p class="loading">Finding something lovely…</p></div>
+    </section>
+  </div>
+
+  <div class="banner"><h2>Picked for Jenna</h2><p>Stories about the things you love. Tap "fewer like this" to tune it.</p></div>
+  <div id="picks"><p class="loading">Sniffing out your kind of stories…</p></div>
+
+  <!-- ===== CRIME DESK ===== -->
+  <div class="banner"><h2>The Crime Desk</h2><p>Cases you follow, true crime news and history</p></div>
+  <div class="row r-wide col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Case Tracker<span class="sub">new stories flagged</span></h2>
+      <div id="cases"><p class="loading">Pulling the case files…</p></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>True Crime News</h2>
+      <div id="truecrime"><p class="loading">Loading…</p></div>
+      <h2 class="kicker" style="margin-top:22px"><svg><use href="#paw"/></svg>On This Day in History</h2>
+      <div id="otd"><p class="loading">Dusting off the archives…</p></div>
+      <h2 class="kicker" style="margin-top:22px"><svg><use href="#paw"/></svg>History Headlines</h2>
+      <div id="history"></div>
+    </section>
+  </div>
+
+  <!-- ===== MILE HIGH ===== -->
+  <div class="banner"><h2>The Mile High Desk</h2><p>Get to know your new hometown</p></div>
+  <div class="row r-3 col-rule">
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Denver Fact of the Day</h2><div id="denfact"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>This Day in Denver History</h2><div id="denhist"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Colorado History</h2><div id="cohist"></div></section>
+  </div>
+
+  <!-- ===== LEARNING ===== -->
+  <div class="banner"><h2>The Study Hall</h2><p>Learn something new every day</p></div>
+  <div class="row r-2 col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Tarot Card of the Day</h2>
+      <div id="tarot"></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Dinosaur of the Day</h2>
+      <div id="dino"></div>
+    </section>
+  </div>
+
+  <svg class="paws" id="paws2"></svg>
+
+  <section style="margin-top:22px">
+    <h2 class="kicker"><svg><use href="#paw"/></svg>Pokémon of the Day<span class="sub">Gen 3 and up, to catch you up</span></h2>
+    <div id="pokemon"><p class="loading">Opening the Pokédex…</p></div>
+  </section>
+  <div class="row r-2 col-rule">
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Clan Cat of the Day</h2><div id="clancat"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>ASL Sign of the Day</h2><div id="asl"></div></section>
+  </div>
+  <svg class="paws" id="paws4"></svg>
+
+  <div class="row r-3 col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Animal Fact of the Day</h2>
+      <div id="animal"></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Cat Fact of the Day</h2>
+      <div class="factbox"><p class="dropcap" id="catfact" style="margin:0"></p></div>
+      <h2 class="kicker" style="margin-top:20px"><svg><use href="#paw"/></svg>Cat Breed of the Day</h2>
+      <div id="catbreed"></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Hamilton Fact of the Day</h2>
+      <div class="factbox"><p class="dropcap" id="ham" style="margin:0"></p></div>
+      <p class="note">History has its eyes on you. 🎭</p>
+    </section>
+  </div>
+
+  <svg class="paws" id="paws3"></svg>
+
+  <section style="margin-top:22px">
+    <h2 class="kicker"><svg><use href="#paw"/></svg>Drag Queen of the Day<span class="sub">Colorado queens first</span></h2>
+    <div id="queen" class="queen"></div>
+  </section>
+
+  <!-- ===== MAKERS ===== -->
+  <div class="banner"><h2>The Maker's Corner</h2><p>Glass, filament and things to make</p></div>
+  <div class="row r-wide col-rule">
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Stained Glass Piece of the Day</h2><div id="glass"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>3D Print Idea of the Day</h2><div id="print"></div></section>
+  </div>
+
+  <!-- ===== KITCHEN & GYM ===== -->
+  <div class="banner"><h2>The Kitchen &amp; the Gym</h2><p>Easy vegetarian food and workouts with a plan</p></div>
+  <div class="row r-wide col-rule">
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Vegetarian Recipe of the Day</h2><div id="recipe"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Health &amp; Nutrition</h2><div id="health"></div></section>
+  </div>
+  <section style="margin-top:22px"><h2 class="kicker"><svg><use href="#paw"/></svg>Today's Workouts<span class="sub">pick one</span></h2><div id="workouts"></div></section>
+
+  <!-- ===== RECS ===== -->
+  <div class="banner"><h2>The Watch &amp; Read List</h2><p>Tell it what you think, and it learns what you like</p></div>
+  <div class="row r-2 col-rule">
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Documentaries<span class="sub">Netflix &amp; YouTube</span></h2>
+      <div id="docs"></div>
+    </section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Book of the Day</h2>
+      <div id="goodreads"></div>
+      <div id="books"></div>
+    </section>
+  </div>
+  <section style="margin-top:10px"><h2 class="kicker"><svg><use href="#paw"/></svg>YouTube Video of the Day</h2><div id="ytvid"></div></section>
+
+  <!-- ===== GAMES ===== -->
+  <div class="banner"><h2>The Game Room</h2><p>Cozy games, no combat, and countdowns to release day</p></div>
+  <div class="row r-wide col-rule">
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Upcoming Releases</h2><div id="games"></div></section>
+    <section>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>Cozy Game Pick</h2><div id="game-out"></div>
+      <h2 class="kicker" style="margin-top:20px"><svg><use href="#paw"/></svg>Cozy Game News</h2><div id="cozy-news"><p class="loading">Loading…</p></div>
+    </section>
+  </div>
+
+  <!-- ===== THIS WEEK ===== -->
+  <div class="banner"><h2>This Week in Denver</h2><p>Free and ticketed things you'd actually enjoy</p></div>
+  <div id="events"><p class="loading">Reading the community bulletin board…</p></div>
+
+  <!-- ===== POGO ===== -->
+  <div class="pogo">
+    <h2 class="kicker" style="border-color:#1e6fb8"><svg style="color:#1e6fb8"><use href="#paw"/></svg>Pokémon GO Desk<span class="sub">JustJenna01 · road to Level 80</span></h2>
+    <div id="pogo-alert"></div>
+    <div class="row r-2 col-rule" style="margin-top:6px">
+      <section>
+        <div class="tip" style="margin-top:0"><b>Tip of the day</b><span id="pogo-tip"></span></div>
+        <h4 style="font:600 14px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:16px 0 0">Happening today &amp; this week</h4>
+        <div id="pogo-events"><p class="loading">Spinning the PokéStop…</p></div>
+      </section>
+      <section>
+        <h4 style="font:600 14px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:0 0 4px">Current raid bosses</h4>
+        <div id="pogo-raids"><p class="loading">Checking the gyms…</p></div>
+        <div class="btns">
+          <a class="btn sm" href="https://leekduck.com/events/" target="_blank" rel="noopener">Full event calendar</a>
+          <a class="btn sm" href="https://pokemongolive.com/news" target="_blank" rel="noopener">Official news</a>
+          <a class="btn sm" href="https://store.pokemongolive.com/" target="_blank" rel="noopener">Web Store (cheaper passes)</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== IDEAS ===== -->
+  <div class="banner"><h2>The Idea Desk</h2><p>Something to build and a little extra cash</p></div>
+  <div class="row r-2 col-rule">
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>AI Build Idea of the Day</h2><div id="aiidea"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Side Money Idea of the Day</h2><div id="money"></div></section>
+  </div>
+
+  <div class="banner"><h2>Today's Deep Dive</h2><p>A rabbit hole worth falling into, with trustworthy sources</p></div>
+  <div id="deepdive"></div>
+
+  <!-- ===== DOG GAME ===== -->
+  <div class="banner"><h2>Guess the Dog Breed</h2><p>A new pup every day. No peeking at the leash tag.</p></div>
+  <div id="dog"><p class="loading">Fetching a good dog…</p></div>
+
+  <div class="taste" id="taste"></div>
+
+  <footer>
+    <p>The Jenquirer is made with love for Jenna. News from Google News (paywalled sites filtered out), weather from Open-Meteo, photos from Wikipedia and Wikimedia Commons, events from Denverite, Pokémon GO data from Leek Duck, dog photos from the Dog CEO API.</p>
+    <p id="foot-upd"></p>
+  </footer>
+</div>
+
+<script src="content-tarot.js"></script>
+<script src="content-creatures.js"></script>
+<script src="content-picks.js"></script>
+<script src="content-more.js"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ================= basics ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const TZ = "America/Denver";
+const DEN = (() => { const p = new Intl.DateTimeFormat("en-CA", {timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date()); return p; })(); // YYYY-MM-DD
+const [Y, M, D] = DEN.split("-").map(Number);
+const LAUNCH = Date.UTC(2026, 11, 18);
+const DAY = Math.round((Date.UTC(Y, M - 1, D) - LAUNCH) / 86400000);
+const pick = (arr, offset = 0) => arr[(((DAY + offset) % arr.length) + arr.length) % arr.length];
+function hash(s){ let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const rnd = key => hash(DEN + "|" + key) / 4294967295;
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("jenq_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v){ try { localStorage.setItem("jenq_" + k, JSON.stringify(v)); } catch (e) {} }
+};
+function ago(iso){
+  if (!iso) return ""; const m = (Date.now() - new Date(iso)) / 60000;
+  if (m < 60) return Math.max(1, Math.round(m)) + " min ago"; if (m < 1440) return Math.round(m / 60) + " hr ago";
+  const d = Math.round(m / 1440); return d === 1 ? "yesterday" : d + " days ago";
+}
+const blank = ' target="_blank" rel="noopener"';
+
+/* ================= taste learning ================= */
+const PREFS = Object.assign({tags: {}, out: {}, liked: {}, topics: {}, kw: {}, titles: {}}, store.get("prefs", {}));
+const savePrefs = () => store.set("prefs", PREFS);
+function nudge(tags, amt){ (tags || []).forEach(t => { PREFS.tags[t] = Math.max(-6, Math.min(8, (PREFS.tags[t] || 0) + amt)); }); }
+function scoreItem(id, tags){ return (tags || []).reduce((s, t) => s + (PREFS.tags[t] || 0) + ((window.GR_TAGS && GR_TAGS[t]) || 0), 0) / Math.sqrt((tags || []).length || 1) + rnd(id) * 2.2; }
+function ranked(list){ return list.filter(x => !PREFS.out[x[0]] && !PREFS.liked[x[0]] && !(window.READ_IDS && READ_IDS.has(x[0]))).map(x => [scoreItem(x[0], x[5]), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]); }
+function feedback(kind, id, tags, title, cb){
+  if (kind === "no") { PREFS.out[id] = 1; nudge(tags, -1); }
+  else { PREFS.liked[id] = 1; nudge(tags, 1.5); }
+  PREFS.titles[id] = title; savePrefs(); cb(); renderTaste();
+}
+window.fb = (kind, list, id) => {
+  const src = list === "docs" ? DOCS : BOOKS, it = src.find(x => x[0] === id); if (!it) return;
+  feedback(kind, id, it[5], it[1], list === "docs" ? renderDocs : renderBooks);
+};
+
+/* ================= Wikipedia helper ================= */
+const wikiCache = {};
+function wiki(title){
+  if (!title) return Promise.resolve(null);
+  if (wikiCache[title]) return wikiCache[title];
+  const k = "wk_" + title;
+  try { const c = sessionStorage.getItem(k); if (c) return (wikiCache[title] = Promise.resolve(JSON.parse(c))); } catch (e) {}
+  return (wikiCache[title] = fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")))
+    .then(r => r.ok ? r.json() : null).then(j => {
+      if (!j) return null;
+      let img = j.thumbnail ? j.thumbnail.source : (j.originalimage ? j.originalimage.source : "");
+      if (img) img = img.replace(/\/(\d+)px-/, (m, n) => +n < 640 ? "/640px-" : m);
+      const out = {img, page: j.content_urls ? j.content_urls.desktop.page : "https://en.wikipedia.org/wiki/" + encodeURIComponent(title), extract: j.extract || ""};
+      try { sessionStorage.setItem(k, JSON.stringify(out)); } catch (e) {}
+      return out;
+    }).catch(() => null));
+}
+function imgWithFallback(el, primary, fallbackTitle, alt){
+  const show = src => { el.innerHTML = `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy">`; el.querySelector("img").onerror = () => { el.innerHTML = `<div class="ph">${esc(alt)}</div>`; }; };
+  if (primary) { const im = new Image(); im.onload = () => show(primary); im.onerror = () => wiki(fallbackTitle).then(w => w && w.img ? show(w.img) : (el.innerHTML = `<div class="ph">${esc(alt)}</div>`)); im.src = primary; }
+  else wiki(fallbackTitle).then(w => w && w.img ? show(w.img) : (el.innerHTML = `<div class="ph">${esc(alt)}</div>`));
+}
+
+/* ================= masthead ================= */
+$("dl-date").textContent = new Date(Date.UTC(Y, M - 1, D, 12)).toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC"});
+$("vol").textContent = `Vol. ${Y - 2025} · No. ${DAY + 1}`;
+function drawPaws(id){
+  const el = $(id); if (!el) return; el.setAttribute("viewBox", "0 0 1000 26"); el.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  let s = '<line x1="0" y1="13" x2="1000" y2="13" stroke="currentColor" stroke-width="1"/>';
+  for (let i = 0; i < 9; i++) { const x = 420 + i * 20, y = i % 2 ? 2 : 10; s += `<use href="#paw" x="${x}" y="${y}" width="14" height="14" transform="rotate(90 ${x + 7} ${y + 7})" style="color:var(--pink)"/>`; }
+  el.innerHTML = s;
+}
+["paws1", "paws2", "paws3", "paws4"].forEach(drawPaws);
+(function cameos(){
+  const n = CAT_BREEDS.length, idx = [], step = 7;
+  for (let i = 0; idx.length < 5 && i < 40; i++) { const k = ((DAY * 5 + i * step) % n + n) % n; if (!idx.includes(k)) idx.push(k); }
+  $("cameos").innerHTML = idx.map((k, i) => `<a class="cameo" href="https://en.wikipedia.org/wiki/${encodeURIComponent(CAT_BREEDS[k][1])}"${blank}><div class="ph" id="cam${i}"></div>${esc(CAT_BREEDS[k][0].replace(/ \(.*\)/, ""))}</a>`).join("");
+  idx.forEach((k, i) => wiki(CAT_BREEDS[k][1]).then(w => { if (w && w.img) $("cam" + i).style.backgroundImage = `url("${w.img}")`; }));
+})();
+
+/* ================= weather ================= */
+const WMO = {0:["☀️","Clear"],1:["🌤️","Mostly clear"],2:["⛅","Partly cloudy"],3:["☁️","Cloudy"],45:["🌫️","Fog"],48:["🌫️","Freezing fog"],51:["🌦️","Light drizzle"],53:["🌦️","Drizzle"],55:["🌧️","Heavy drizzle"],56:["🌧️","Freezing drizzle"],57:["🌧️","Freezing drizzle"],61:["🌧️","Light rain"],63:["🌧️","Rain"],65:["🌧️","Heavy rain"],66:["🌧️","Freezing rain"],67:["🌧️","Freezing rain"],71:["🌨️","Light snow"],73:["🌨️","Snow"],75:["❄️","Heavy snow"],77:["🌨️","Snow grains"],80:["🌦️","Showers"],81:["🌧️","Showers"],82:["⛈️","Heavy showers"],85:["🌨️","Snow showers"],86:["❄️","Heavy snow showers"],95:["⛈️","Thunderstorm"],96:["⛈️","Storm with hail"],99:["⛈️","Storm with hail"]};
+const inch = v => v >= 0.05 ? (v < 10 ? v.toFixed(1) : Math.round(v)) + "″" : "";
+fetch("https://api.open-meteo.com/v1/forecast?latitude=39.7392&longitude=-104.9903&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max,wind_speed_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FDenver&forecast_days=7")
+  .then(r => r.json()).then(w => {
+    const c = w.current, d = w.daily, cw = WMO[c.weather_code] || ["🌡️", ""];
+    const tot = d.snowfall_sum.reduce((a, b) => a + (b || 0), 0);
+    let maxI = 0; d.snowfall_sum.forEach((v, i) => { if ((v || 0) > (d.snowfall_sum[maxI] || 0)) maxI = i; });
+    const dn = i => i === 0 ? "Today" : new Date(d.time[i] + "T12:00:00").toLocaleDateString("en-US", {weekday: "short"});
+    const snowMsg = tot >= 0.05 ? `❄️ ${inch(tot)} of snow expected this week · most on ${dn(maxI)} (${inch(d.snowfall_sum[maxI])})` : "No snow in the 7-day forecast";
+    $("wx").innerHTML = `<div class="wx-now"><span class="ic">${cw[0]}</span><span class="big">${Math.round(c.temperature_2m)}°</span>
+      <div><b>${esc(cw[1])}</b><br><span class="muted" style="font-size:14px">Feels like ${Math.round(c.apparent_temperature)}° · wind ${Math.round(c.wind_speed_10m)} mph · humidity ${c.relative_humidity_2m}%</span></div></div>
+      <div class="snowbar">${snowMsg}</div>
+      <div class="wx-days">${d.time.map((t, i) => { const s = d.snowfall_sum[i] || 0, e = WMO[d.weather_code[i]] || ["🌡️", ""];
+        return `<div class="wx-day${s >= 0.05 ? " snowy" : ""}" title="${esc(e[1])}"><b>${dn(i)}</b><span class="e">${e[0]}</span>${Math.round(d.temperature_2m_max[i])}° / <span class="muted">${Math.round(d.temperature_2m_min[i])}°</span>
+        <span class="snow${s >= 0.05 ? "" : " none"}">${s >= 0.05 ? "❄ " + inch(s) : "no snow"}</span><span class="muted" style="font-size:11.5px">💧${d.precipitation_probability_max[i] ?? 0}%</span></div>`; }).join("")}</div>
+      <p class="note">Snow totals are projected inches for each day in Denver. Forecast by Open-Meteo.</p>`;
+  }).catch(() => { $("wx").innerHTML = '<p class="muted">Weather is napping. <a href="https://forecast.weather.gov/MapClick.php?lat=39.7392&lon=-104.9903"' + blank + '>See the NWS forecast</a>.</p>'; });
+
+/* ================= news ================= */
+const li = it => `<li><a href="${esc(it.link)}"${blank}>${esc(it.title)}</a><div class="meta">${esc(it.source)}${it.published ? " · " + ago(it.published) : ""}</div></li>`;
+function renderList(el, items, empty, cols){ el.innerHTML = items && items.length ? `<ul class="news${cols ? " cols" : ""}">${items.map(li).join("")}</ul>` : `<p class="muted">${empty}</p>`; }
+function renderDenver(items){
+  if (!items || !items.length) return $("denver").innerHTML = '<p class="muted">The first edition prints after the updater runs on GitHub. Check back soon!</p>';
+  const [lead, ...rest] = items;
+  $("denver").innerHTML = `<div class="lead"><h3><a href="${esc(lead.link)}"${blank}>${esc(lead.title)}</a></h3><div class="meta">${esc(lead.source)} · ${ago(lead.published)}</div></div><ul class="news cols">${rest.map(li).join("")}</ul>`;
+}
+function renderPicks(items){
+  const vis = (items || []).filter(p => (PREFS.topics[p.topic] || 0) > -3)
+    .map(p => [((PREFS.topics[p.topic] || 0)) + rnd(p.title) * .5, p]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  if (!vis.length) return $("picks").innerHTML = '<p class="muted">Your stories arrive with the next delivery.</p>';
+  const muted = Object.entries(PREFS.topics).filter(([, v]) => v <= -3).map(([k]) => k);
+  $("picks").innerHTML = `<ul class="news cols">${vis.map(p => `<li><span class="tag">${esc(p.topic)}</span><a href="${esc(p.link)}"${blank}>${esc(p.title)}</a>
+    <div class="meta">${esc(p.source)} · ${ago(p.published)}<button class="less" onclick="lessTopic('${esc(p.topic).replace(/'/g, "\\'")}')">fewer like this</button></div></li>`).join("")}</ul>` +
+    (muted.length ? `<p class="note">Hidden topics: ${muted.map(m => `${esc(m)} <button class="less" onclick="unmute('${esc(m).replace(/'/g, "\\'")}')">bring back</button>`).join(" · ")}</p>` : "");
+}
+let DATA = {};
+window.lessTopic = t => { PREFS.topics[t] = (PREFS.topics[t] || 0) - 1; savePrefs(); renderPicks(DATA.picks); renderTaste(); };
+window.unmute = t => { delete PREFS.topics[t]; savePrefs(); renderPicks(DATA.picks); renderTaste(); };
+
+function renderCases(cases){
+  const seen = store.get("caseSeen", {});
+  const base = new Date(Date.now() - 3 * 86400000).toISOString();
+  Object.keys(cases || {}).forEach(id => { if (!seen[id]) seen[id] = base; });
+  const ids = Object.keys(cases || {});
+  if (!ids.length) return $("cases").innerHTML = '<p class="muted">Case files arrive with the next delivery.</p>';
+  $("cases").innerHTML = ids.map(id => {
+    const c = cases[id], items = c.items || [], newest = items.reduce((m, i) => i.published && i.published > m ? i.published : m, "");
+    const isNew = newest && (!seen[id] || newest > seen[id]);
+    return `<div class="case">${isNew ? '<span class="newflag">New update</span>' : ""}<h4>${esc(c.name)}</h4><div class="subt">${esc(c.subtitle || "")}</div>
+      <p class="status"><b>Where it stands:</b> ${esc(c.status || "")} <span class="muted" style="font-size:12px">(as of ${esc(c.as_of || "")})</span></p>
+      ${c.watch && c.watch.length ? `<b style="font:600 12px var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--pink)">What to watch for</b><ul class="watch">${c.watch.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+      ${items.length ? `<ul class="news">${items.map(i => li(i).replace("<li>", i.published && (!seen[id] || i.published > seen[id]) ? '<li><span class="tag new">New</span>' : "<li>")).join("")}</ul>` : '<p class="muted" style="font-size:14px">No new headlines in the last two months.</p>'}
+      ${isNew ? `<div class="btns"><button class="btn sm" onclick="caseRead('${esc(id)}','${esc(newest)}')">Mark as read</button></div>` : ""}</div>`;
+  }).join("") + '<p class="note">To track another case, add it to <code>cases.json</code> or just tell Claude the case name.</p>';
+}
+window.caseRead = (id, when) => { const s = store.get("caseSeen", {}); s[id] = when; store.set("caseSeen", s); renderCases(DATA.cases); };
+
+fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
+  DATA = d;
+  renderDenver(d.denver);
+  const sal = (d.salisbury || []), ns = (d.northshore || []);
+  $("salisbury").innerHTML = (sal.length ? `<ul class="news">${sal.map(li).join("")}</ul>` : '<p class="muted" style="font-size:14.5px">Quiet week in Salisbury. No news is good news!</p>') +
+    (ns.length ? `<h4 style="font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:14px 0 0;color:var(--muted)">Nearby: Newburyport, Amesbury &amp; the Merrimack Valley</h4><ul class="news">${ns.map(li).join("")}</ul>` : "");
+  renderList($("world"), d.world, "World news arrives with the next delivery.");
+  renderPicks(d.picks);
+  renderCases(d.cases);
+  renderList($("truecrime"), d.truecrime, "True crime news arrives with the next delivery.");
+  renderList($("history"), d.history, "");
+  renderEvents(d);
+  if (window.renderMore) renderMore(d);
+  if (d.updated) { const t = new Date(d.updated).toLocaleString("en-US", {timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit"}); $("upd").textContent = "updated " + t; $("foot-upd").textContent = "Last delivery: " + t + " (Denver time)."; }
+}).catch(() => { renderDenver([]); renderPicks([]); renderCases({}); renderEvents({}); if (window.renderMore) renderMore({}); ["salisbury", "world", "truecrime"].forEach(k => $(k).innerHTML = '<p class="muted">Arrives with the first delivery.</p>'); });
+
+/* on this day */
+fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${String(M).padStart(2, "0")}/${String(D).padStart(2, "0")}`)
+  .then(r => r.json()).then(j => {
+    const ev = (j.selected || []).slice().sort((a, b) => a.year - b.year);
+    const n = ev.length, chosen = n <= 5 ? ev : [0, 1, 2, 3, 4].map(i => ev[Math.floor(i * (n - 1) / 4)]);
+    $("otd").innerHTML = `<ul class="otd">${chosen.map(e => { const p = (e.pages || [])[0]; const link = p && p.content_urls ? p.content_urls.desktop.page : "";
+      return `<li><b>${e.year}</b>${esc(e.text)}${link ? ` <a href="${esc(link)}"${blank} class="muted" style="font-size:12px">more</a>` : ""}</li>`; }).join("")}</ul>`;
+  }).catch(() => { $("otd").innerHTML = '<p class="muted">The archive is closed today.</p>'; });
+
+/* ================= tarot ================= */
+(function(){
+  const card = TAROT[TAROT_ORDER[((DAY % TAROT.length) + TAROT.length) % TAROT.length]];
+  const reversed = rnd("tarot-rev") < 0.25;
+  const suitInfo = card.suit ? SUITS[card.suit] : null;
+  const learn = card.suit
+    ? `<b>Decode it</b>${suitInfo.icon} <b style="display:inline;color:var(--ink);letter-spacing:0;text-transform:none;font:600 14.5px var(--body)">${card.suit} = ${suitInfo.el}:</b> ${esc(suitInfo.theme)}. ${esc(NUMBERS[card.n])}`
+    : `<b>Decode it</b>This is a Major Arcana card: one of the 22 big life lessons on the Fool's Journey. When a Major shows up, it's pointing to a bigger theme, not just a daily event.`;
+  $("tarot").innerHTML = `<div class="feature"><div><div class="pic tarot-card" id="tarot-pic"><div class="ph">${esc(card.name)}</div></div><div class="cap">Rider–Waite–Smith deck, 1909</div></div>
+    <div><div class="meta">${esc(card.arcana)}${card.suit ? " · " + card.suit : ""}</div><h3>${esc(card.name)}${reversed ? ' <span style="font-size:17px;color:var(--pink)">(reversed)</span>' : ""}</h3>
+    <div class="updown"><div${reversed ? ' style="opacity:.6"' : ""}><b>Upright</b>${esc(card.up)}</div><div${reversed ? "" : ' style="opacity:.6"'}><b>Reversed</b>${esc(card.rev)}</div></div>
+    <p style="margin:6px 0;font-size:14.5px"><b>Look closer:</b> ${esc(card.look)}</p>
+    <div class="tip">${learn}</div>
+    <div class="tip"><b>Tarot lesson</b>${esc(pick(TAROT_TIPS, 3))}</div></div></div>`;
+  const el = $("tarot-pic");
+  const url = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(card.file) + "?width=440";
+  const im = new Image();
+  im.onload = () => { el.innerHTML = `<img src="${url}" alt="${esc(card.name)} tarot card"${reversed ? ' class="rev"' : ""}>`; };
+  im.onerror = () => { el.innerHTML = `<div class="ph" style="flex-direction:column">${card.suit ? SUITS[card.suit].icon : "✨"}<br>${esc(card.name)}</div>`; };
+  im.src = url;
+})();
+
+/* ================= dinosaur ================= */
+(function(){
+  const d = DINOS[DINO_ORDER[((DAY % DINO_ORDER.length) + DINO_ORDER.length) % DINO_ORDER.length]];
+  $("dino").innerHTML = `<div class="feature"><div><div class="pic" id="dino-pic"><div class="ph">Digging up a picture…</div></div><div class="cap" id="dino-cap"></div></div>
+    <div>${d[9] ? '<span class="tag alt">Prehistoric, not a dinosaur</span>' : '<span class="tag">Dinosaur</span>'}<h3 style="margin-top:6px">${esc(d[0])}</h3><p class="pron">${esc(d[2])} · "${esc(d[3])}"</p>
+    <dl class="facts"><dt>When</dt><dd>${esc(d[4])}</dd><dt>Size</dt><dd>${esc(d[5])}</dd><dt>Diet</dt><dd>${esc(d[6])}</dd><dt>Found</dt><dd>${esc(d[7])}</dd></dl>
+    <p style="margin:8px 0 0;font-size:15px">${esc(d[8])}</p>
+    <div class="btns"><a class="btn sm" id="dino-more"${blank} href="https://en.wikipedia.org/wiki/${encodeURIComponent(d[1])}">Read more</a>
+    <a class="btn sm" href="https://www.youtube.com/results?search_query=${encodeURIComponent(d[0] + " PBS Eons")}"${blank}>Find it on YouTube</a></div></div></div>`;
+  wiki(d[1]).then(w => { const el = $("dino-pic");
+    if (w && w.img) { el.innerHTML = `<img src="${esc(w.img)}" alt="${esc(d[0])}">`; $("dino-cap").textContent = "Photo or illustration via Wikipedia"; }
+    else el.innerHTML = `<div class="ph">${esc(d[0])}</div>`; });
+})();
+
+/* ================= animal, cat, hamilton ================= */
+(function(){
+  const a = pick(ANIMALS, 11);
+  $("animal").innerHTML = `<div class="factbox"><div class="pic-s" id="an-pic"></div><h4>${esc(a[0])}</h4><p class="dropcap" style="margin:0">${esc(a[2])}</p><div style="clear:both"></div></div>`;
+  wiki(a[1]).then(w => { if (w && w.img) $("an-pic").innerHTML = `<img src="${esc(w.img)}" alt="${esc(a[0])}">`; else $("an-pic").remove(); });
+  $("catfact").textContent = pick(CAT_FACTS, 5);
+  $("ham").textContent = pick(HAMILTON, 17);
+  const b = pick(CAT_BREEDS, 23);
+  $("catbreed").innerHTML = `<div class="factbox"><div class="pic-s" id="cb-pic"></div><h4>${esc(b[0])}</h4><p style="margin:0;font-size:14.5px">${esc(b[2])}</p><div style="clear:both"></div></div>`;
+  wiki(b[1]).then(w => { if (w && w.img) $("cb-pic").innerHTML = `<img src="${esc(w.img)}" alt="${esc(b[0])} cat">`; else $("cb-pic").remove(); });
+})();
+
+/* ================= drag queen ================= */
+(function(){
+  const q = pick(QUEENS), local = /colorado|denver/i.test(q[2]);
+  const ig = q[5] ? `<a class="btn sm"${blank} href="https://www.instagram.com/${esc(q[5])}/">Instagram</a>` : `<a class="btn sm"${blank} href="https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(q[0] + " drag")}">Find her on Instagram</a>`;
+  $("queen").innerHTML = `<div class="feature"><div><div class="pic" id="q-pic"><div class="ph" style="aspect-ratio:3/4">${local ? "👑 Colorado queen" : "👑"}<br>${esc(q[0])}</div></div><div class="cap" id="q-cap"></div></div>
+    <div>${local ? '<span class="tag">Colorado Queen</span>' : '<span class="tag alt">Drag Royalty</span>'}<h3 style="margin-top:6px">${esc(q[0])}</h3>
+    <dl class="facts"><dt>From</dt><dd>${esc(q[2])}</dd><dt>Known for</dt><dd>${esc(q[3])}</dd></dl>
+    <div class="crown">💄 ${esc(q[4])}</div>
+    <div class="btns">${ig}<a class="btn sm"${blank} href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q[0] + " drag queen")}">More photos</a>
+    ${q[1] ? `<a class="btn sm"${blank} href="https://en.wikipedia.org/wiki/${encodeURIComponent(q[1])}">Wikipedia</a>` : ""}</div>
+    <p class="note">Study tip: look at her photo, cover the name, and say who it is before you read. Tomorrow's queen will be someone new.</p></div></div>`;
+  if (q[1]) wiki(q[1]).then(w => { if (!w || !w.img) return; const el = $("q-pic"), done = store.get("qreveal", {})[DEN] === q[0];
+    el.innerHTML = `<img src="${esc(w.img)}" alt="${esc(q[0])}">` + (done ? "" : `<div class="veil">Who's this queen?<span>Guess, then tap to reveal</span></div>`);
+    $("q-cap").textContent = "Photo via Wikipedia";
+    const v = el.querySelector(".veil"); if (v) el.onclick = () => { v.remove(); const s = store.get("qreveal", {}); s[DEN] = q[0]; store.set("qreveal", s); }; });
+})();
+
+/* ================= docs & books ================= */
+function recCard(x, kind, feat){
+  const [id, title, a, year, blurb] = x;
+  if (kind === "docs") {
+    const link = a === "Netflix" ? `https://www.netflix.com/search?q=${encodeURIComponent(title)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(title)}`;
+    return `<div class="rec${feat ? " feat" : ""}"><span class="where ${a}">${a}</span><span class="by">${year}</span><h4 style="margin-top:4px">${esc(title)}</h4><p>${esc(blurb)}</p>
+      <div class="fb"><a href="${link}"${blank}>Watch on ${a}</a><button class="no" onclick="fb('no','docs','${id}')">Not interested</button><button class="yes" onclick="fb('yes','docs','${id}')">Seen it &amp; liked it</button></div></div>`;
+  }
+  return `<div class="rec${feat ? " feat" : ""}"><div class="book"><div class="cover" id="cv-${id}">${esc(title)}</div><div><h4>${esc(title)}</h4><div class="by">${esc(a)} · ${year}</div><p>${esc(blurb)}</p>
+    <div class="fb"><a href="https://www.overdrive.com/search?q=${encodeURIComponent(title + " " + a)}"${blank}>Find on Libby</a><a href="https://www.goodreads.com/search?q=${encodeURIComponent(title + " " + a)}"${blank}>Goodreads</a>
+    <button class="no" onclick="fb('no','books','${id}')">Not interested</button><button class="yes" onclick="fb('yes','books','${id}')">Read it &amp; liked it</button></div></div></div></div>`;
+}
+function renderDocs(){
+  const r = ranked(DOCS);
+  $("docs").innerHTML = r.length ? recCard(r[0], "docs", true) + '<h4 style="font:600 12.5px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:16px 0 8px;color:var(--muted)">Also on your list</h4>' + r.slice(1, 3).map(x => recCard(x, "docs")).join("") : '<p class="muted">You\'ve rated every documentary on the list! Ask Claude for more.</p>';
+}
+const coverCache = store.get("covers", {});
+function loadCover(id, title, author){
+  const set = u => { const el = $("cv-" + id); if (el && u) { el.style.backgroundImage = `url("${u}")`; el.textContent = ""; } };
+  if (coverCache[id] !== undefined) return set(coverCache[id]);
+  fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author.split("&")[0])}&limit=1&fields=cover_i`).then(r => r.json())
+    .then(j => { const c = j.docs && j.docs[0] && j.docs[0].cover_i; const u = c ? `https://covers.openlibrary.org/b/id/${c}-M.jpg` : ""; coverCache[id] = u; store.set("covers", coverCache); set(u); }).catch(() => {});
+}
+function renderBooks(){
+  const r = ranked(BOOKS);
+  $("books").innerHTML = r.length ? recCard(r[0], "books", true) + '<h4 style="font:600 12.5px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:16px 0 8px;color:var(--muted)">Also on your list</h4>' + r.slice(1, 3).map(x => recCard(x, "books")).join("") : '<p class="muted">You\'ve rated every book on the list! Send Claude your favorites for more.</p>';
+  r.slice(0, 3).forEach(x => loadCover(x[0], x[1], x[2]));
+}
+renderDocs(); renderBooks();
+
+/* ================= events ================= */
+const MONTHS = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+function dayToDate(s){ const m = /([A-Za-z]{3,4})\.?\s+(\d{1,2})/.exec(s || ""); if (!m || MONTHS[m[1].toLowerCase()] == null) return null; const mo = MONTHS[m[1].toLowerCase()]; let y = Y; if (mo < M - 2) y++; return `${y}${String(mo + 1).padStart(2, "0")}${String(m[2]).padStart(2, "0")}`; }
+function calLink(name, day, venue, link){ const d = dayToDate(day); if (!d) return ""; const n = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6) + 1)).toISOString().slice(0, 10).replace(/-/g, "");
+  return `<a${blank} href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(name)}&dates=${d}/${n}&location=${encodeURIComponent(venue || "Denver, CO")}&details=${encodeURIComponent(link || "")}">+ Calendar</a>`; }
+const kwWords = s => (s.toLowerCase().match(/[a-z]{4,}/g) || []).filter(w => !["with","from","this","that","denver","show","night","event","free","tickets","the"].includes(w));
+const evId = e => "ev" + hash(e.name);
+function evScore(e){ return (e.score || 0) + kwWords(e.name + " " + (e.category || "")).reduce((s, w) => s + (PREFS.kw[w] || 0), 0) + (PREFS.liked[evId(e)] ? 5 : 0); }
+window.evFb = (kind, id) => {
+  const all = [...((DATA.events || {}).items || []), ...(DATA.shows || [])], e = all.find(x => evId(x) === id); if (!e) return;
+  kwWords(e.name + " " + (e.category || e.genre || "")).forEach(w => { PREFS.kw[w] = Math.max(-4, Math.min(4, (PREFS.kw[w] || 0) + (kind === "no" ? -1 : 1))); });
+  if (kind === "no") PREFS.out[id] = 1; else PREFS.liked[id] = 1;
+  PREFS.titles[id] = e.name; savePrefs(); renderEvents(DATA); renderTaste();
+};
+function extra(e){
+  let t = e.details || ""; [e.venue, e.time, e.price].forEach(x => { if (x) t = t.split(x).join(""); });
+  t = t.replace(/\b(no cover|free)\b\.?/gi, "").replace(/^[\s.,;:–-]+|[\s.,;:–-]+$/g, "").replace(/\s*\.\s*\./g, ".");
+  return t.length > 25 ? (t.length > 180 ? t.slice(0, 177) + "…" : t) : "";
+}
+const t12 = s => { const [h, m] = s.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "a.m." : "p.m."}`; };
+function renderEvents(d){
+  const ev = (d && d.events) || {}, items = (ev.items || []).filter(e => !PREFS.out[evId(e)]).sort((a, b) => evScore(b) - evScore(a));
+  const shows = ((d && d.shows) || []).filter(s => !PREFS.out[evId(s)] && (!s.date || s.date >= DEN));
+  const line = e => { const id = evId(e), star = PREFS.liked[id] || evScore(e) >= 4;
+    return `<li class="${star ? "star" : ""}"><a class="t" href="${esc(e.link)}"${blank}>${esc(e.name)}</a>
+    <div class="w">${esc((e.days || []).join(", "))}${e.time ? " · " + esc(e.time) : ""}${e.venue ? " · " + esc(e.venue) : ""}</div>
+    ${extra(e) ? `<div class="d">${esc(extra(e))}</div>` : ""}
+    <span class="badge ${e.free ? "free" : "paid"}">${esc(e.price || (e.free ? "Free" : "Tickets"))}</span>
+    <div class="acts"><a class="buy" href="${esc(e.link)}"${blank}>${e.free ? "Event info" : "Tickets &amp; info"}</a>
+    ${window.addBtns ? addBtns(e.name, e.days, e.time, e.venue, e.link) : calLink(e.name, (e.days || [])[0], e.venue, e.link)}<button onclick="evFb('yes','${id}')">★ Sounds fun</button><button onclick="evFb('no','${id}')">Not interested</button></div></li>`; };
+  const free = items.filter(e => e.free).slice(0, 7), paid = items.filter(e => !e.free).slice(0, 7);
+  let h = "";
+  if (items.length) h += `<div class="ev-cols"><div><ul class="ev"><h4><span class="badge free" style="margin:0">Free</span> No ticket needed</h4>${free.map(line).join("") || '<li class="muted">Nothing free listed yet.</li>'}</ul></div>
+    <div><ul class="ev"><h4><span class="badge paid" style="margin:0">Tickets</span> Worth the splurge</h4>${paid.map(line).join("") || '<li class="muted">Nothing ticketed listed yet.</li>'}</ul></div></div>`;
+  else h += '<p class="muted">This week\'s events arrive with the next delivery (Denverite posts its weekend guide on Thursdays and Fridays).</p>';
+  if (shows.length) h += `<ul class="ev" style="margin-top:18px"><h4>🎭 Theater, musicals &amp; drag shows this week</h4>${shows.slice(0, 8).map(s => { const id = evId(s);
+    return `<li><a class="t" href="${esc(s.url)}"${blank}>${esc(s.name)}</a><div class="w">${esc(new Date(s.date + "T12:00").toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"}))}${s.time ? " · " + t12(s.time) : ""} · ${esc(s.venue)}${s.genre ? " · " + esc(s.genre) : ""}</div>
+    <span class="badge paid">${esc(s.price || "See prices")}</span><div class="acts"><a class="buy" href="${esc(s.url)}"${blank}>Buy tickets</a>${window.addBtns ? addBtns(s.name, [], s.time ? t12(s.time) : "", s.venue, s.url, s.date) : ""}<button onclick="evFb('no','${id}')">Not interested</button></div></li>`; }).join("")}</ul>`;
+  if (ev.link) h += `<p class="note">Event picks from <a href="${esc(ev.link)}"${blank}>${esc(ev.title || "Denverite's weekend guide")}</a>, sorted by what you're into (★ = strong match). Check the event page before you go.</p>`;
+  h += `<h4 style="font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:18px 0 4px">Always worth a visit</h4><div class="btns">${DENVER_EVERGREEN.map(([n, u, t]) => `<a class="btn sm" href="${u}" title="${esc(t)}"${blank}>${esc(n)}</a>`).join("")}</div>
+    <div class="btns"><a class="btn sm pk"${blank} href="https://www.denvercenter.org/tickets-events/">Denver Center shows</a><a class="btn sm pk"${blank} href="https://www.eventbrite.com/d/co--denver/drag/">Drag events</a><a class="btn sm pk"${blank} href="https://www.denverlibrary.org/events">Library events</a><a class="btn sm pk"${blank} href="https://www.denver.org/events/">Visit Denver calendar</a></div>`;
+  $("events").innerHTML = h;
+}
+
+/* ================= pokemon go ================= */
+$("pogo-tip").textContent = pick(POGO_TIPS, 9);
+const SD = "https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/";
+const pdate = s => s ? new Date(s.replace(/Z$/, "")) : null; // Leek Duck times are local time
+Promise.all([fetch(SD + "events.min.json").then(r => r.json()).catch(() => []), fetch(SD + "raids.min.json").then(r => r.json()).catch(() => [])]).then(([events, raids]) => {
+  const now = new Date(), week = new Date(now.getTime() + 7 * 86400000);
+  const live = [], soon = [];
+  (events || []).forEach(e => { const s = pdate(e.start), en = pdate(e.end);
+    if (s && en && s <= now && en >= now) live.push(e); else if (s && s > now && s <= week) soon.push(e); else if (!s && !en) live.push(e); });
+  soon.sort((a, b) => pdate(a.start) - pdate(b.start));
+  const fmt = (e) => { const s = pdate(e.start), en = pdate(e.end); if (!s) return "Ongoing";
+    const o = {weekday: "short", month: "short", day: "numeric"}, t = {hour: "numeric", minute: "2-digit"};
+    const same = en && s.toDateString() === en.toDateString();
+    return same ? `${s.toLocaleDateString("en-US", o)} · ${s.toLocaleTimeString("en-US", t)}–${en.toLocaleTimeString("en-US", t)} local` : `${s.toLocaleDateString("en-US", o)} – ${en ? en.toLocaleDateString("en-US", o) : "?"}`; };
+  const row = e => `<div class="pev"><img src="${esc(e.image)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><a class="n" href="${esc(e.link)}"${blank}>${/community day/i.test(e.heading || e.name) ? "⭐ " : ""}${esc(e.name)}</a>
+    <div class="when">${esc(e.heading || "")} · ${esc(fmt(e))}${e.extraData && e.extraData.spotlight && e.extraData.spotlight.bonus ? " · Bonus: " + esc(e.extraData.spotlight.bonus) : ""}</div></div></div>`;
+  $("pogo-events").innerHTML = (live.length ? `<p class="meta" style="margin:8px 0 0">Happening now</p>${live.slice(0, 6).map(row).join("")}` : "") +
+    (soon.length ? `<p class="meta" style="margin:12px 0 0">Coming up this week</p>${soon.slice(0, 8).map(row).join("")}` : "") || '<p class="muted">No events listed right now.</p>';
+  const order = t => /mega/i.test(t) ? 0 : /5-star|five/i.test(t) ? 1 : /shadow/i.test(t) ? 2 : /3-star/i.test(t) ? 3 : 4;
+  const rs = (raids || []).slice().sort((a, b) => order(a.tier) - order(b.tier)).slice(0, 12);
+  $("pogo-raids").innerHTML = rs.length ? `<div class="raids">${rs.map(r => `<div class="raid"><img src="${esc(r.image)}" alt="" loading="lazy"><div class="tier">${esc((r.tier || "").replace(" Raids", ""))}</div>${esc(r.name)}${r.canBeShiny ? " ✨" : ""}</div>`).join("")}</div><p class="note">✨ = can be shiny. Megas and 5-stars first.</p>` : '<p class="muted">Raid list unavailable right now.</p>';
+  const blob = JSON.stringify(events) + JSON.stringify(raids);
+  if (/vaporeon/i.test(blob)) $("pogo-alert").innerHTML = '<div class="alert">💧 Vaporeon alert! Your favorite shows up in a current or upcoming event or raid. Check the list below.</div>';
+  else if (/eevee/i.test(blob)) $("pogo-alert").innerHTML = '<div class="alert">💧 Eevee is featured right now. Remember the "Rainer" nickname trick for a guaranteed Vaporeon.</div>';
+});
+
+/* ================= dog game ================= */
+(function(){
+  fetch("https://dog.ceo/api/breeds/list/all").then(r => r.json()).then(j => {
+    const have = new Set(); Object.entries(j.message || {}).forEach(([b, subs]) => { have.add(b); (subs || []).forEach(s => have.add(b + "/" + s)); });
+    const pool = DOG_BREEDS.filter(b => have.has(b[0]));
+    if (!pool.length) throw 0;
+    const ans = pick(pool, 31), others = pool.filter(b => b !== ans).map(b => [rnd("dog" + b[0]), b]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
+    const opts = [ans, ...others].map(b => [rnd("opt" + b[0]), b]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    return fetch(`https://dog.ceo/api/breed/${ans[0]}/images`).then(r => r.json()).then(im => {
+      const list = im.message || []; let k = Math.floor(rnd("dogimg") * list.length);
+      const res = store.get("dogs", {}), today = res[DEN];
+      const streak = () => { let s = 0; for (let i = 0; i < 400; i++) { const dt = new Date(Date.UTC(Y, M - 1, D - i)).toISOString().slice(0, 10); if (res[dt] && res[dt].ok) s++; else if (i > 0 || res[dt]) break; } return s; };
+      const total = () => Object.values(res).filter(r => r.ok).length;
+      $("dog").innerHTML = `<div class="dog"><div><div class="photo"><img id="dog-img" src="${esc(list[k])}" alt="Mystery dog"></div><div class="btns"><button class="btn sm" id="dog-another">Show another photo of this breed</button></div></div>
+        <div><h3 style="font:800 26px var(--head);margin:0">Who's this good dog?</h3><p class="muted" style="margin:4px 0 0">Pick a breed. One guess per day!</p>
+        <div class="opts">${opts.map(b => `<button data-b="${esc(b[0])}">${esc(b[1])}</button>`).join("")}</div><div id="dog-res"></div>
+        <p class="streak" id="dog-streak"></p></div></div>`;
+      const showResult = (guess) => {
+        document.querySelectorAll(".opts button").forEach(bt => { bt.disabled = true; if (bt.dataset.b === ans[0]) bt.classList.add("right"); else if (bt.dataset.b === guess) bt.classList.add("wrong"); });
+        const ok = guess === ans[0];
+        $("dog-res").innerHTML = `<p class="verdict">${ok ? "🐾 Good boy! You got it!" : "Not quite! It's a " + esc(ans[1]) + "."}</p><p style="margin:0;font-size:15px"><b>${esc(ans[1])}:</b> ${esc(ans[2])}</p>`;
+        $("dog-streak").textContent = `Streak: ${streak()} day${streak() === 1 ? "" : "s"} · ${total()} breeds guessed right all-time`;
+      };
+      if (today) showResult(today.guess); else $("dog-streak").textContent = total() ? `${total()} breeds guessed right so far · current streak ${streak()}` : "";
+      document.querySelectorAll(".opts button").forEach(bt => bt.onclick = () => { if (res[DEN]) return; res[DEN] = {guess: bt.dataset.b, ok: bt.dataset.b === ans[0]}; store.set("dogs", res); showResult(bt.dataset.b); });
+      $("dog-another").onclick = () => { k = (k + 1) % list.length; $("dog-img").src = list[k]; };
+    });
+  }).catch(() => { $("dog").innerHTML = '<p class="muted">The dog park is closed right now. Try again later!</p>'; });
+})();
+
+/* ================= taste profile ================= */
+function renderTaste(){
+  const tags = Object.entries(PREFS.tags).filter(([, v]) => Math.abs(v) >= 1).sort((a, b) => b[1] - a[1]);
+  const liked = Object.keys(PREFS.liked).length, out = Object.keys(PREFS.out).length;
+  $("taste").innerHTML = `<h4>🐈 Your Taste Profile</h4><p style="margin:0">So far you've loved <b>${liked}</b> picks and passed on <b>${out}</b>. Recommendations, events and story topics adjust as you go.</p>
+    ${tags.length ? `<div class="chips">${tags.map(([t, v]) => `<span class="chip${v < 0 ? " neg" : ""}">${v > 0 ? "♥" : "–"} ${esc(t)}</span>`).join("")}</div>` : ""}
+    <div class="btns"><button class="btn sm pk" onclick="exportTaste()">Copy my taste profile for Claude</button><button class="btn sm" onclick="importTaste()">Restore a backup</button><button class="btn sm" onclick="resetTaste()">Start over</button></div>
+    <p class="note">Your ratings are saved in this browser. To use them on another device, copy your profile here and paste it into "Restore a backup" there. Paste it to Claude to get new recommendations added that fit your taste.</p>`;
+}
+window.exportTaste = () => {
+  const name = id => PREFS.titles[id] || id;
+  const txt = "THE JENQUIRER TASTE PROFILE\nLoved: " + Object.keys(PREFS.liked).map(name).join("; ") + "\nNot interested: " + Object.keys(PREFS.out).map(name).join("; ") +
+    "\nTop tags: " + Object.entries(PREFS.tags).sort((a, b) => b[1] - a[1]).map(([t, v]) => `${t} ${v > 0 ? "+" : ""}${v}`).join(", ") +
+    "\nHidden story topics: " + Object.entries(PREFS.topics).filter(([, v]) => v <= -3).map(([k]) => k).join(", ") + "\n\nBACKUP:" + btoa(unescape(encodeURIComponent(JSON.stringify(PREFS))));
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert("Copied! Paste it to Claude or into another device."), () => prompt("Copy this:", txt));
+};
+window.importTaste = () => { const t = prompt("Paste your taste profile (the whole thing):"); if (!t) return; const m = /BACKUP:([A-Za-z0-9+/=]+)/.exec(t);
+  if (!m) return alert("Couldn't find the backup code in that text."); try { const p = JSON.parse(decodeURIComponent(escape(atob(m[1])))); store.set("prefs", p); location.reload(); } catch (e) { alert("That backup didn't work."); } };
+window.resetTaste = () => { if (confirm("Clear all your ratings and start fresh?")) { store.set("prefs", {}); location.reload(); } };
+renderTaste();
+</script>
+<script src="app-more.js"></script>
+</body>
+</html>
