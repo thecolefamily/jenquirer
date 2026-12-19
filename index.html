@@ -213,6 +213,20 @@ details#cal-set{margin-top:6px} details#cal-set summary{display:none}
 .add{font:600 10.5px var(--label);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--pink);background:var(--pink);color:#fff;padding:3px 7px;cursor:pointer}
 .add.done{background:var(--mint);border-color:var(--mint)}
 select{font:14px var(--body)}
+.queen .pic{min-height:120px}
+.pk-wrap{position:relative;cursor:pointer;background:#fff}
+.pk-veil{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--pink);color:#fff;font:600 12px var(--label);letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;white-space:nowrap}
+.gp .meta{margin:0 0 4px} .gp h4{font:800 20px var(--head);margin:0 0 4px}
+.been{font:600 11px var(--label);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--mint);color:var(--mint);background:#fff;padding:5px 9px;cursor:pointer}
+.been.on{background:var(--mint);color:#fff}
+.bk label{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 0;border-top:1px dotted #c9a4b4;cursor:pointer}
+.bk label.done span{text-decoration:line-through;color:var(--muted)}
+.bk h5{font:600 11.5px var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--pink);margin:8px 0 2px}
+.vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin:8px 0}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.gw{background:#fff;border:2px solid var(--ink);padding:14px 18px;margin-bottom:20px;box-shadow:5px 5px 0 var(--rose)}
+.gw h4{font:600 14px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:0 0 6px}
+.gw .gp h4{font:800 18px var(--head);letter-spacing:0;text-transform:none;margin:0 0 4px}
 .gm{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:start}
 .gm img{width:120px;aspect-ratio:460/215;object-fit:cover;border:1px solid #d9b3c3}
 .deck{display:inline-block;font:600 10.5px var(--label);letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:2px;margin:3px 6px 0 0;background:#eee;color:#555}
@@ -251,7 +265,7 @@ select{font:14px var(--body)}
   <header>
     <div class="ears">
       <div class="box" id="ear-left">Denver · Salisbury · Wherever the cats are</div>
-      <div class="box hide-m" id="ear-right">Updated twice daily, purr-ofread never</div>
+      <a class="box hide-m" id="ear-right" href="#" target="_blank" rel="noopener" style="text-decoration:none">📍 Open my Denver &amp; Beyond guide</a>
     </div>
     <div class="mast">
       <h1>The Jen<span class="pk">q</span>uirer</h1>
@@ -352,6 +366,11 @@ select{font:14px var(--body)}
     <section><h2 class="kicker"><svg><use href="#paw"/></svg>This Day in Denver History</h2><div id="denhist"></div></section>
     <section><h2 class="kicker"><svg><use href="#paw"/></svg>Colorado History</h2><div id="cohist"></div></section>
   </div>
+  <div class="row r-3 col-rule">
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>From My Guide: Go Explore</h2><div id="guidepick"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Restaurant of the Day</h2><div id="restaurant"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Denver Bucket List</h2><div id="bucket"></div></section>
+  </div>
 
   <!-- ===== LEARNING ===== -->
   <div class="banner"><h2>The Study Hall</h2><p>Learn something new every day</p></div>
@@ -388,6 +407,8 @@ select{font:14px var(--body)}
       <div class="factbox"><p class="dropcap" id="catfact" style="margin:0"></p></div>
       <h2 class="kicker" style="margin-top:20px"><svg><use href="#paw"/></svg>Cat Breed of the Day</h2>
       <div id="catbreed"></div>
+      <h2 class="kicker" style="margin-top:20px"><svg><use href="#paw"/></svg>Local Rescue Spotlight</h2>
+      <div id="rescue"></div>
     </section>
     <section>
       <h2 class="kicker"><svg><use href="#paw"/></svg>Hamilton Fact of the Day</h2>
@@ -407,7 +428,8 @@ select{font:14px var(--body)}
   <div class="banner"><h2>The Maker's Corner</h2><p>Glass, filament and things to make</p></div>
   <div class="row r-wide col-rule">
     <section><h2 class="kicker"><svg><use href="#paw"/></svg>Stained Glass Piece of the Day</h2><div id="glass"></div></section>
-    <section><h2 class="kicker"><svg><use href="#paw"/></svg>3D Print Idea of the Day</h2><div id="print"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>3D Print Idea of the Day</h2><div id="print"></div>
+      <h2 class="kicker" style="margin-top:20px"><svg><use href="#paw"/></svg>Thrift Trip of the Day</h2><div id="thrift"></div></section>
   </div>
 
   <!-- ===== KITCHEN & GYM ===== -->
@@ -445,6 +467,7 @@ select{font:14px var(--body)}
 
   <!-- ===== THIS WEEK ===== -->
   <div class="banner"><h2>This Week in Denver</h2><p>Free and ticketed things you'd actually enjoy</p></div>
+  <div id="guide-week"></div>
   <div id="events"><p class="loading">Reading the community bulletin board…</p></div>
 
   <!-- ===== POGO ===== -->
@@ -496,6 +519,7 @@ select{font:14px var(--body)}
 <script src="content-picks.js"></script>
 <script src="content-more.js"></script>
 <script src="config.js"></script>
+<script src="guide.js"></script>
 <script>
 "use strict";
 /* ================= basics ================= */
@@ -537,7 +561,15 @@ window.fb = (kind, list, id) => {
 };
 
 /* ================= Wikipedia helper ================= */
-const wikiCache = {};
+const wikiCache = {}, WIKI_ORIG = {};
+// If a Wikipedia thumbnail won't load, try the original image, then hide the frame gracefully.
+document.addEventListener("error", e => {
+  const t = e.target; if (!t || t.tagName !== "IMG") return;
+  if (WIKI_ORIG[t.src] && !t.dataset.tried) { t.dataset.tried = 1; t.src = WIKI_ORIG[t.src]; return; }
+  if (t.dataset.fallback) { const f = t.dataset.fallback; t.removeAttribute("data-fallback"); t.src = f; return; }
+  if (t.closest(".pic")) { const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = t.alt || "Photo unavailable"; t.replaceWith(ph); }
+  else if (t.closest(".pic-s")) t.closest(".pic-s").remove();
+}, true);
 function wiki(title){
   if (!title) return Promise.resolve(null);
   if (wikiCache[title]) return wikiCache[title];
@@ -546,9 +578,10 @@ function wiki(title){
   return (wikiCache[title] = fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")))
     .then(r => r.ok ? r.json() : null).then(j => {
       if (!j) return null;
-      let img = j.thumbnail ? j.thumbnail.source : (j.originalimage ? j.originalimage.source : "");
-      if (img) img = img.replace(/\/(\d+)px-/, (m, n) => +n < 640 ? "/640px-" : m);
-      const out = {img, page: j.content_urls ? j.content_urls.desktop.page : "https://en.wikipedia.org/wiki/" + encodeURIComponent(title), extract: j.extract || ""};
+      const orig = j.originalimage ? j.originalimage.source : "";
+      const img = j.thumbnail ? j.thumbnail.source : orig;
+      if (img && orig && img !== orig) WIKI_ORIG[img] = orig;
+      const out = {img, orig, page: j.content_urls ? j.content_urls.desktop.page : "https://en.wikipedia.org/wiki/" + encodeURIComponent(title), extract: j.extract || ""};
       try { sessionStorage.setItem(k, JSON.stringify(out)); } catch (e) {}
       return out;
     }).catch(() => null));
@@ -573,7 +606,8 @@ function drawPaws(id){
   const n = CAT_BREEDS.length, idx = [], step = 7;
   for (let i = 0; idx.length < 5 && i < 40; i++) { const k = ((DAY * 5 + i * step) % n + n) % n; if (!idx.includes(k)) idx.push(k); }
   $("cameos").innerHTML = idx.map((k, i) => `<a class="cameo" href="https://en.wikipedia.org/wiki/${encodeURIComponent(CAT_BREEDS[k][1])}"${blank}><div class="ph" id="cam${i}"></div>${esc(CAT_BREEDS[k][0].replace(/ \(.*\)/, ""))}</a>`).join("");
-  idx.forEach((k, i) => wiki(CAT_BREEDS[k][1]).then(w => { if (w && w.img) $("cam" + i).style.backgroundImage = `url("${w.img}")`; }));
+  const setBg = (el, srcs) => { if (!srcs.length) return; const im = new Image(); im.onload = () => { el.style.backgroundImage = `url("${srcs[0]}")`; }; im.onerror = () => setBg(el, srcs.slice(1)); im.src = srcs[0]; };
+  idx.forEach((k, i) => wiki(CAT_BREEDS[k][1]).then(w => { if (w) setBg($("cam" + i), [w.img, w.orig].filter(Boolean)); }));
 })();
 
 /* ================= weather ================= */
@@ -674,10 +708,13 @@ fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${String(M).
     <div class="tip">${learn}</div>
     <div class="tip"><b>Tarot lesson</b>${esc(pick(TAROT_TIPS, 3))}</div></div></div>`;
   const el = $("tarot-pic");
-  const url = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(card.file) + "?width=440";
+  const url = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(card.file) + "?width=500";
   const im = new Image();
   im.onload = () => { el.innerHTML = `<img src="${url}" alt="${esc(card.name)} tarot card"${reversed ? ' class="rev"' : ""}>`; };
-  im.onerror = () => { el.innerHTML = `<div class="ph" style="flex-direction:column">${card.suit ? SUITS[card.suit].icon : "✨"}<br>${esc(card.name)}</div>`; };
+  im.onerror = () => { const full = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(card.file);
+    if (im.src !== full) { im.src = full; return; }
+    el.innerHTML = `<div class="ph" style="flex-direction:column">${card.suit ? SUITS[card.suit].icon : "✨"}<br>${esc(card.name)}</div>`; };
+  im.onload = () => { el.innerHTML = `<img src="${im.src}" alt="${esc(card.name)} tarot card"${reversed ? ' class="rev"' : ""}>`; };
   im.src = url;
 })();
 
@@ -719,9 +756,14 @@ fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${String(M).
     ${q[1] ? `<a class="btn sm"${blank} href="https://en.wikipedia.org/wiki/${encodeURIComponent(q[1])}">Wikipedia</a>` : ""}</div>
     <p class="note">Study tip: look at her photo, cover the name, and say who it is before you read. Tomorrow's queen will be someone new.</p></div></div>`;
   if (q[1]) wiki(q[1]).then(w => { if (!w || !w.img) return; const el = $("q-pic"), done = store.get("qreveal", {})[DEN] === q[0];
-    el.innerHTML = `<img src="${esc(w.img)}" alt="${esc(q[0])}">` + (done ? "" : `<div class="veil">Who's this queen?<span>Guess, then tap to reveal</span></div>`);
-    $("q-cap").textContent = "Photo via Wikipedia";
-    const v = el.querySelector(".veil"); if (v) el.onclick = () => { v.remove(); const s = store.get("qreveal", {}); s[DEN] = q[0]; store.set("qreveal", s); }; });
+    const im = new Image();
+    im.onload = () => {
+      el.innerHTML = `<img src="${esc(im.src)}" alt="${esc(q[0])}">` + (done ? "" : `<div class="veil">Who's this queen?<span>Guess, then tap to reveal</span></div>`);
+      $("q-cap").textContent = "Photo via Wikipedia";
+      const v = el.querySelector(".veil"); if (v) el.onclick = () => { v.remove(); const s = store.get("qreveal", {}); s[DEN] = q[0]; store.set("qreveal", s); };
+    };
+    im.onerror = () => { if (w.orig && im.src !== w.orig) im.src = w.orig; };
+    im.src = w.img; });
 })();
 
 /* ================= docs & books ================= */
@@ -793,7 +835,7 @@ function renderEvents(d){
     return `<li><a class="t" href="${esc(s.url)}"${blank}>${esc(s.name)}</a><div class="w">${esc(new Date(s.date + "T12:00").toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"}))}${s.time ? " · " + t12(s.time) : ""} · ${esc(s.venue)}${s.genre ? " · " + esc(s.genre) : ""}</div>
     <span class="badge paid">${esc(s.price || "See prices")}</span><div class="acts"><a class="buy" href="${esc(s.url)}"${blank}>Buy tickets</a>${window.addBtns ? addBtns(s.name, [], s.time ? t12(s.time) : "", s.venue, s.url, s.date) : ""}<button onclick="evFb('no','${id}')">Not interested</button></div></li>`; }).join("")}</ul>`;
   if (ev.link) h += `<p class="note">Event picks from <a href="${esc(ev.link)}"${blank}>${esc(ev.title || "Denverite's weekend guide")}</a>, sorted by what you're into (★ = strong match). Check the event page before you go.</p>`;
-  h += `<h4 style="font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:18px 0 4px">Always worth a visit</h4><div class="btns">${DENVER_EVERGREEN.map(([n, u, t]) => `<a class="btn sm" href="${u}" title="${esc(t)}"${blank}>${esc(n)}</a>`).join("")}</div>
+  h += `<h4 style="font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:18px 0 4px">Also highly recommended (not in my guide yet)</h4><div class="btns">${DENVER_EXTRAS.map(([n, u, t]) => `<a class="btn sm" href="${u}" title="${esc(t)}"${blank}>${esc(n)}</a>`).join("")}</div>
     <div class="btns"><a class="btn sm pk"${blank} href="https://www.denvercenter.org/tickets-events/">Denver Center shows</a><a class="btn sm pk"${blank} href="https://www.eventbrite.com/d/co--denver/drag/">Drag events</a><a class="btn sm pk"${blank} href="https://www.denverlibrary.org/events">Library events</a><a class="btn sm pk"${blank} href="https://www.denver.org/events/">Visit Denver calendar</a></div>`;
   $("events").innerHTML = h;
 }

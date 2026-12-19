@@ -30,7 +30,9 @@ def load_json(path):
     except Exception as e:
         print(f"  ! {os.path.basename(path)}: {e}", file=sys.stderr)
         return {}
-UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) TheJenquirer/1.0 (family newspaper)"}
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9"}
+LOG = []  # saved into data.json so problems can be diagnosed without digging through GitHub
 NOW = datetime.now(timezone.utc)
 
 # ---------- filters ----------
@@ -163,6 +165,7 @@ def safe(fn, *a, **k):
         return fn(*a, **k)
     except Exception as e:  # keep going if one source is down
         print(f"  ! {fn.__name__}{a[:1]}: {e}", file=sys.stderr)
+        LOG.append(f"{fn.__name__} {str(a[:1])[:120]}: {str(e)[:160]}")
         return []
 
 
@@ -286,22 +289,46 @@ def parse_denverite(page):
     return events
 
 
+MON3 = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+
+
+def denverite_guesses():
+    """Denverite's weekend guide URLs follow a pattern, e.g. /2026/12/18/things-to-do-in-denver-this-weekend-dec-18-20-2026/"""
+    out = []
+    for back in range(0, 8):
+        d = (NOW - timedelta(hours=7) - timedelta(days=back)).date()
+        for start_off in (0, 1):  # posted Thursday or Friday
+            fri = d + timedelta(days=start_off)
+            if fri.weekday() != 4:
+                continue
+            sun = fri + timedelta(days=2)
+            span = f"{MON3[fri.month-1]}-{fri.day}-{sun.day}" if fri.month == sun.month else f"{MON3[fri.month-1]}-{fri.day}-{MON3[sun.month-1]}-{sun.day}"
+            out.append({"title": f"Things to do in Denver this weekend, {MON3[fri.month-1].title()}. {fri.day}-{sun.day}",
+                        "link": f"https://denverite.com/{d.year}/{d.month:02d}/{d.day:02d}/things-to-do-in-denver-this-weekend-{span}-{sun.year}/",
+                        "published": None})
+    return out
+
+
 def build_events():
+    cands = []
     feed = safe(get, "https://denverite.com/feed/")
-    if not feed:
-        return {}
-    guide = None
-    for it in parse_rss(feed):
+    for it in (parse_rss(feed) if feed else []):
         if re.search(r"things to do", it["title"], re.I) and it["_dt"] and (NOW - it["_dt"]) < timedelta(days=8):
-            guide = it
+            cands.append(it)
+    cands += denverite_guesses()
+    guide, events = None, []
+    for c in cands:
+        page = safe(get, c["link"])
+        if not page:
+            continue
+        events = parse_denverite(page.decode("utf-8", "replace"))
+        LOG.append(f"denverite {c['link']}: {len(events)} events parsed")
+        if events:
+            guide = c
             break
     if not guide:
         return {}
-    page = safe(get, guide["link"])
-    if not page:
-        return {}
-    events = parse_denverite(page.decode("utf-8", "replace"))
-    return {"title": guide["title"], "link": guide["link"], "published": guide["published"], "items": events[:24]}
+    return {"title": guide["title"], "link": guide["link"], "published": guide.get("published"), "items": events[:24]}
 
 
 def build_shows():
@@ -483,6 +510,38 @@ def build_games():
     return out
 
 
+def yt_search(q):
+    raw = get("https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": q, "hl": "en", "gl": "US"})).decode("utf-8", "replace")
+    m = re.search(r'"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"', raw) or re.search(r'"videoId":"([A-Za-z0-9_-]{11})"', raw)
+    return m.group(1) if m else ""
+
+
+def build_yt(old):
+    """Finds a YouTube video for each ASL word and each YouTube Video of the Day, once, and remembers it."""
+    cache = dict(old or {})
+    try:
+        js = open(os.path.join(ROOT, "content-more.js"), encoding="utf-8").read()
+    except Exception as e:
+        LOG.append(f"yt: {e}"); return cache
+    asl_block = js.split("const ASL_WORDS", 1)[1].split("];", 1)[0]
+    yt_block = js.split("const YT_VIDEOS", 1)[1].split("];", 1)[0]
+    wanted = [("yt:" + q, q) for q in re.findall(r'\["[^"]*","[^"]*","[^"]*","([^"]+)"\]', yt_block)]
+    wanted += [("asl:" + w, f"ASL sign for {w}") for w, _ in re.findall(r'\["([^"]+)","([^"]+)"\]', asl_block)]
+    new = 0
+    for key, q in wanted:
+        if key in cache or new >= 150:
+            continue
+        try:
+            vid = yt_search(q)
+            if vid:
+                cache[key] = vid; new += 1
+        except Exception as e:
+            LOG.append(f"yt {q}: {str(e)[:100]}"); break
+        time.sleep(0.6)
+    LOG.append(f"yt: {new} new videos, {len(cache)} total")
+    return cache
+
+
 def cozy_queries():
     favs = load_json(GAMES).get("favorites_for_news", [])
     qs = [COZY_Q]
@@ -549,11 +608,13 @@ def main():
     gr = build_goodreads()
     print(f"goodreads: {len(gr.get('read', []))} read, {len(gr.get('current', []))} current")
     data["goodreads"] = gr or old.get("goodreads", {})
+    data["yt"] = build_yt(old.get("yt"))
     games = build_games()
     data["games"] = games or old.get("games", {})
     data["shows"] = build_shows()
     print(f"shows: {len(data['shows'])}")
 
+    data["_log"] = LOG[-60:] + [f"counts: " + ", ".join(f"{k}={len(v)}" for k, v in data.items() if isinstance(v, (list, dict)) and not k.startswith("_"))]
     with open(OUT, "w") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
 

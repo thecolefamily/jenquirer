@@ -107,6 +107,7 @@ window.renderMore = function(d){
   list("goodnews", d.goodnews, "Good news arrives with the next delivery.");
   list("cozy-news", d.cozy, "Cozy game news arrives with the next delivery.");
   renderGames(d.games || {});
+  renderASL(); renderYT();
   const gr = d.goodreads || {};
   if ((gr.read || []).length || (gr.current || []).length) {
     const readMap = {}; (gr.read || []).forEach(b => readMap[normT(b.title)] = b);
@@ -156,15 +157,16 @@ window.renderMore = function(d){
     const en = arr => (arr || []).filter(x => x.language.name === "en");
     const name = (en(s.names)[0] || {}).name || s.name, genus = (en(s.genera)[0] || {}).genus || "";
     const flav = (en(s.flavor_text_entries).slice(-1)[0] || {}).flavor_text || "";
-    const art = (p.sprites.other && p.sprites.other["official-artwork"] && p.sprites.other["official-artwork"].front_default) || p.sprites.front_default;
+    const art = (p.sprites.other && p.sprites.other["official-artwork"] && p.sprites.other["official-artwork"].front_default) || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+    const alt2 = p.sprites.front_default || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
     const done = store.get("pkreveal", {})[DEN] === id;
-    $("pokemon").innerHTML = `<div class="feature"><div><div class="pic" id="pk-pic" style="cursor:pointer;background:#fff"><img src="${esc(art)}" alt="Pokémon of the day" style="${done ? "" : "filter:brightness(0)"}"></div><div class="cap" id="pk-cap">${done ? "" : "Who's that Pokémon? Tap to reveal"}</div></div>
+    $("pokemon").innerHTML = `<div class="feature"><div><div class="pic pk-wrap" id="pk-pic"><img src="${esc(art)}" data-fallback="${esc(alt2)}" alt="Pokémon of the day" style="${done ? "" : "filter:brightness(0)"}">${done ? "" : '<span class="pk-veil">Who\'s that Pokémon? Tap!</span>'}</div><div class="cap" id="pk-cap"></div></div>
       <div><div class="meta">${esc(REG[s.generation.name] || s.generation.name)} · #${id}${s.is_legendary ? " · Legendary" : s.is_mythical ? " · Mythical" : ""}</div>
       <h3 id="pk-name" style="${done ? "" : "filter:blur(7px)"}">${esc(name)}</h3><p class="pron">${esc(genus)}</p>
       <div>${p.types.map(t => `<span class="tag" style="background:${COL[t.type.name] || "#888"}">${esc(t.type.name)}</span>`).join("")}</div>
       <p style="font-size:14.5px">${esc(flav.replace(/[\f\n\r]+/g, " "))}</p>
       <div class="btns"><a class="btn sm"${blank} href="https://bulbapedia.bulbagarden.net/wiki/${encodeURIComponent(name.replace(/ /g, "_"))}_(Pok%C3%A9mon)">Bulbapedia</a><a class="btn sm"${blank} href="https://pokemongo.fandom.com/wiki/${encodeURIComponent(name.replace(/ /g, "_"))}">In Pokémon GO</a></div></div></div>`;
-    $("pk-pic").onclick = () => { $("pk-pic").querySelector("img").style.filter = ""; $("pk-name").style.filter = ""; $("pk-cap").textContent = ""; const r = store.get("pkreveal", {}); r[DEN] = id; store.set("pkreveal", r); };
+    $("pk-pic").onclick = () => { const im = $("pk-pic").querySelector("img"); if (im) im.style.filter = ""; const v = $("pk-pic").querySelector(".pk-veil"); if (v) v.remove(); $("pk-name").style.filter = ""; const r = store.get("pkreveal", {}); r[DEN] = id; store.set("pkreveal", r); };
   }).catch(() => { $("pokemon").innerHTML = '<p class="muted">The Pokédex is offline right now.</p>'; });
 })();
 
@@ -180,13 +182,17 @@ function renderClanCat(){
 renderClanCat();
 
 /* ================= ASL ================= */
-(function(){
-  const w = pick(ASL_WORDS, 29), n = pick(ASL_NOTES, 3), slug = w[0].replace(/ /g, "-");
+const YTIDS = () => (typeof DATA !== "undefined" && DATA && DATA.yt) || {};
+const embed = id => id ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0" title="Video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>` : "";
+function renderASL(){
+  const w = pick(ASL_WORDS, 29), n = pick(ASL_NOTES, 3), slug = w[0].replace(/ /g, "-"), vid = YTIDS()["asl:" + w[0]];
   $("asl").innerHTML = `<div class="factbox"><span class="tag mint">${esc(w[1])}</span><h4 style="margin-top:6px;font-size:26px">${esc(w[0].toUpperCase())}</h4>
+    ${vid ? `<details><summary style="cursor:pointer;font:600 12px var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--pink)">Guess first, then tap to watch</summary>${embed(vid)}<p class="note" style="margin:0">Video found automatically on YouTube; compare with the links below.</p></details>` : ""}
     <div class="btns"><a class="btn sm pk"${blank} href="https://www.signasl.org/sign/${encodeURIComponent(slug)}">Watch it (SignASL)</a><a class="btn sm"${blank} href="https://www.google.com/search?q=${encodeURIComponent("site:lifeprint.com " + w[0])}">Lifeprint</a><a class="btn sm"${blank} href="https://www.handspeak.com/word/search/index.php?f=${encodeURIComponent(w[0])}">Handspeak</a></div>
-    <p class="note">Try it before you watch: how would you sign it? Then compare with more than one video, since regional variations are common.</p>
+    <p class="note">Regional variations are common, so compare a couple of sources.</p>
     <div class="tip"><b>${esc(n[0])}</b>${esc(n[1])}</div></div>`;
-})();
+}
+renderASL();
 
 /* ================= Maker's corner ================= */
 (function(){
@@ -217,9 +223,12 @@ renderClanCat();
 })();
 
 /* ================= YouTube, games, ideas, deep dive ================= */
+function renderYT(){
+  const v = pick(YT_VIDEOS, 6), id = YTIDS()["yt:" + v[3]];
+  $("ytvid").innerHTML = `<div class="rec feat"><span class="where YouTube">YouTube</span><span class="by">${esc(v[1])}</span><h4 style="margin-top:4px">${esc(v[0])}</h4><p>${esc(v[2])}</p>${embed(id)}<div class="fb"><a${blank} href="${id ? "https://www.youtube.com/watch?v=" + encodeURIComponent(id) : YT(v[3])}">${id ? "Open on YouTube" : "Find it on YouTube"}</a></div></div>`;
+}
 (function(){
-  const v = pick(YT_VIDEOS, 6);
-  $("ytvid").innerHTML = `<div class="rec feat"><span class="where YouTube">YouTube</span><span class="by">${esc(v[1])}</span><h4 style="margin-top:4px">${esc(v[0])}</h4><p>${esc(v[2])}</p><div class="fb"><a${blank} href="${YT(v[3])}">Find it on YouTube</a></div></div>`;
+  renderYT();
 
   const a = pick(AI_IDEAS, 8);
   $("aiidea").innerHTML = `<div class="factbox"><h4>💡 ${esc(a[0])}</h4><p style="margin:0;font-size:14.5px">${esc(a[1])}</p><div class="tip"><b>How to build it</b>${esc(a[2])}</div></div>`;
@@ -259,3 +268,39 @@ function renderGames(steam){
     <div class="fb"><button class="no" onclick="gameNo('${esc(pickS.title).replace(/'/g, "\\'")}')">Not for me</button></div>` : '<p class="muted">You\'ve passed on every suggestion! Ask Claude for more.</p>';
 }
 window.gameNo = t => { PREFS.out["g:" + t] = 1; PREFS.titles["g:" + t] = t; savePrefs(); renderGames(); renderTaste(); };
+
+/* ================= Jenna's Denver & Beyond guide ================= */
+const BEEN = store.get("been", {});
+$("ear-right").href = GUIDE_LINK;
+const gplaces = cats => GUIDE.filter(g => cats.includes(g[0]));
+function gpick(list, off){ const fresh = list.filter(g => !BEEN[g[1]] && !PREFS.out["gd:" + g[1]]); const pool = fresh.length ? fresh : list; return pool[(((DAY + off) % pool.length) + pool.length) % pool.length]; }
+function gcard(g){
+  const isMap = /google\.com\/maps/.test(g[6]), done = BEEN[g[1]];
+  return `<div class="factbox gp"><p class="meta">${esc(g[0])} · ${esc(g[2])} from home</p><h4>${esc(g[1])}</h4><p style="margin:0;font-size:14.5px">${esc(g[3])}</p>
+    <p class="note" style="margin:6px 0 0">${esc(g[4])}${g[5] && !/no phone/i.test(g[5]) ? " · " + esc(g[5]) : ""}</p>
+    <div class="btns"><a class="btn sm pk"${blank} href="${esc(g[6])}">${isMap ? "Open in Maps" : "Website"}</a>${isMap ? "" : `<a class="btn sm"${blank} href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g[1] + " " + g[4])}">Map</a>`}
+    <button class="been${done ? " on" : ""}" onclick="beenHere(this, '${esc(g[1]).replace(/'/g, "\\'")}')">${done ? "✓ Been here " + esc(done) : "Been here?"}</button></div></div>`;
+}
+window.beenHere = (b, name) => {
+  if (BEEN[name]) delete BEEN[name]; else BEEN[name] = new Date().toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
+  store.set("been", BEEN); b.classList.toggle("on", !!BEEN[name]); b.textContent = BEEN[name] ? "✓ Been here " + BEEN[name] : "Been here?";
+};
+function renderGuide(){
+  const explore = gplaces(["Events & Things to Do", "Parks", "Hikes & Trails", "Cool Shops", "Libraries", "Asian & International Markets"]);
+  $("guidepick").innerHTML = gcard(gpick(explore, 0)) + `<p class="note">${Object.keys(BEEN).length} of ${GUIDE.length} guide spots visited. <a${blank} href="${GUIDE_LINK}">Open the full guide</a></p>`;
+  $("restaurant").innerHTML = gcard(gpick(gplaces(["Restaurants"]), 3));
+  $("rescue").innerHTML = gcard(gpick(gplaces(["Cat Rescues", "Animal Shelters"]), 1));
+  $("thrift").innerHTML = gcard(gpick(gplaces(["Thrift & Vintage"]), 2)) + '<p class="note">Bring a small UV flashlight to spot glowing uranium glass!</p>';
+  const BK = store.get("bucket", {});
+  const groups = [...new Set(BUCKET.map(b => b[0]))];
+  $("bucket").innerHTML = `<div class="factbox bk">${groups.map(gname => `<h5>${esc(gname)}</h5>` + BUCKET.map((b, i) => [b, i]).filter(([b]) => b[0] === gname).map(([b, i]) =>
+    `<label class="${BK[i] ? "done" : ""}"><input type="checkbox" data-i="${i}"${BK[i] ? " checked" : ""}><span>${esc(b[1])}</span></label>`).join("")).join("")}
+    <p class="note">${Object.keys(BK).length} of ${BUCKET.length} done. From your guide's bucket list.</p></div>`;
+  $("bucket").querySelectorAll("input").forEach(c => c.onchange = () => { const k = store.get("bucket", {}); if (c.checked) k[c.dataset.i] = 1; else delete k[c.dataset.i]; store.set("bucket", k); renderGuide(); });
+  const month = GUIDE_YEAR[M] || [], things = gplaces(["Events & Things to Do"]);
+  const picks = [0, 7, 14].map(o => gpick(things, o)).filter((g, i, a) => a.indexOf(g) === i);
+  $("guide-week").innerHTML = `<div class="gw"><h4>📍 From my guide: this month in Denver</h4><ul style="margin:0 0 10px;padding-left:18px;font-size:14.5px">${month.map(m => `<li>${esc(m)}</li>`).join("") || "<li>Check the full guide for seasonal ideas.</li>"}<li>Every month: First Friday art walk on Santa Fe Drive.</li></ul>
+    <h4>Guide picks for this week</h4><div class="r-3" style="display:grid;gap:12px">${picks.map(gcard).join("")}</div>
+    <div class="btns"><a class="btn sm pk"${blank} href="${GUIDE_LINK}">Open my full Denver &amp; Beyond guide</a></div></div>`;
+}
+renderGuide();
