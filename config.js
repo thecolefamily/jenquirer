@@ -18,10 +18,8 @@ const DATES = [
   // {name: "Trip to Maine", what: "", kind: "event", date: "2027-07-10"},
 ];
 
-// Your most anticipated games. Use a full date ("2027-03-14"), a month ("2027-05") or words ("2027", "TBA").
-const MY_GAMES = [
-  // {title: "Example Game", date: "2027-05-01", platform: "Steam Deck", note: "Why I'm excited"},
-];
+// Your games now live in games.json (Steam fills in release dates, prices, sales and Steam Deck ratings automatically).
+// Your Goodreads profile link goes in settings.json.
 
 // Calendar words to hide from the week preview (not case-sensitive). You can also edit these on the page.
 const CALENDAR_HIDE_DEFAULT = ["focus time", "busy", "out of office", "lunch block"];

@@ -1,0 +1,59 @@
+{
+  "_how_to_edit": "Add or remove game names inside the quotes, keeping the commas. Use the name exactly as it appears on Steam. Release dates, prices, sales and Steam Deck ratings are looked up on Steam automatically every day.",
+  "waiting_for": [
+    "Super Zoo Story",
+    "Everbloom",
+    "Witchbrook",
+    "Dragon Shelter",
+    "Campus Life",
+    "Make Room",
+    "Fabledom"
+  ],
+  "want_to_play": [
+    "Prehistoric Kingdom",
+    "Two Point Museum",
+    "inZOI",
+    "Cat Cafe Manager",
+    "Furnish Master",
+    "Hotel Renovator",
+    "Spiritfarer"
+  ],
+  "favorites_for_news": [
+    "Date Everything",
+    "Stardew Valley",
+    "Coral Island",
+    "House Flipper",
+    "Sun Haven",
+    "Paralives",
+    "Palia",
+    "The Sims",
+    "Zoo Tycoon",
+    "Two Point Museum",
+    "Super Zoo Story",
+    "Witchbrook",
+    "Everbloom"
+  ],
+  "suggestions": [
+    {"title": "Let's Build a Zoo", "why": "A pixel-art zoo builder that sits right between too simple and Planet Zoo: animals, guests, breeding and fun events, all easy on a handheld."},
+    {"title": "Jurassic World Evolution 2", "why": "Build dinosaur parks with a controller-friendly layout made for consoles, so it's much less fiddly than Planet Zoo. The dinosaurs fight each other, but you never fight."},
+    {"title": "Parkasaurus", "why": "A cute dinosaur zoo builder: hatch dinos from eggs, keep them happy and decorate habitats. Zoo Tycoon energy with dinosaurs."},
+    {"title": "Megaquarium", "why": "Build and run your own public aquarium. It's Fish Tycoon and Insaniquarium grown up, with tanks, fish care and visitors."},
+    {"title": "PowerWash Simulator", "why": "Satisfying, zero-stress cleaning. Very House Flipper-adjacent."},
+    {"title": "House Flipper 2", "why": "If you haven't finished it, the sequel's Sandbox mode is perfect for pure decorating."},
+    {"title": "Animal Shelter", "why": "Run a shelter: feed, clean, treat and rehome cats and dogs. A virtual pet game for a grown-up animal lover."},
+    {"title": "Slime Rancher 2", "why": "The closest thing to Neopets energy on Steam: collect, feed and ranch adorable slimes on a colorful island, with no fighting."},
+    {"title": "Ooblets", "why": "Grow cute little creatures, farm and decorate. 'Battles' are dance-offs."},
+    {"title": "Wylde Flowers", "why": "A witchy farming life sim with a fully voiced story and no combat. Very Sun Haven-meets-Stardew."},
+    {"title": "Little Kitty, Big City", "why": "You're a little black cat causing harmless chaos in a Japanese city."},
+    {"title": "Spirittea", "why": "Run a bathhouse for spirits in a cozy village life sim."},
+    {"title": "Tiny Glade", "why": "Doodle dreamy castles and villages with no goals, no stress and no fail states."},
+    {"title": "Garden Life: A Cozy Simulator", "why": "Grow and design a garden at your own pace."},
+    {"title": "Cozy Grove", "why": "Decorate a haunted island and help adorable ghost bears, a little each day."},
+    {"title": "Two Point Hospital", "why": "From the makers of Two Point Museum: silly, charming management that's easy to pick up."},
+    {"title": "Tiny Shop: make it cozy", "why": "Coming soon: run a cozy little shop at your own pace."},
+    {"title": "Grave Seasons", "why": "Coming soon: a pixel farming life sim with a murder mystery woven in. True crime meets Stardew."},
+    {"title": "Sunrise Story", "why": "Coming soon: a seaside homestay life sim."},
+    {"title": "Fossil Quest", "why": "Coming soon: build and run a dinosaur museum."},
+    {"title": "Nickelodeon Cozy Adventures", "why": "Coming soon: Animal Crossing-style camp restoration with SpongeBob, Avatar and more."}
+  ]
+}

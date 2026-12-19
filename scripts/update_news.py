@@ -20,6 +20,16 @@ from email.utils import parsedate_to_datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data.json")
 CASES = os.path.join(ROOT, "cases.json")
+GAMES = os.path.join(ROOT, "games.json")
+SETTINGS = os.path.join(ROOT, "settings.json")
+
+
+def load_json(path):
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except Exception as e:
+        print(f"  ! {os.path.basename(path)}: {e}", file=sys.stderr)
+        return {}
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) TheJenquirer/1.0 (family newspaper)"}
 NOW = datetime.now(timezone.utc)
 
@@ -365,14 +375,54 @@ def goodreads_feed(url):
     return out
 
 
+GR_STARS = {"did not like it": 1, "it was ok": 2, "liked it": 3, "really liked it": 4, "it was amazing": 5}
+
+
+def goodreads_list_pages(uid):
+    """Reads the full public Read shelf, 100 books per page (covers more than the RSS feed's last 100)."""
+    out = []
+    for page in range(1, 31):
+        raw = safe(get, f"https://www.goodreads.com/review/list/{uid}?shelf=read&per_page=100&page={page}&print=true&sort=date_read")
+        if not raw:
+            break
+        page_html = raw.decode("utf-8", "replace")
+        rows = re.findall(r'<tr[^>]+class="bookalike review"[^>]*>(.*?)</tr>', page_html, re.S)
+        if not rows:
+            break
+        for r in rows:
+            t = re.search(r'<td class="field title">.*?<a [^>]*title="([^"]+)"', r, re.S) or re.search(r'<td class="field title">.*?<a [^>]*>(.*?)</a>', r, re.S)
+            a = re.search(r'<td class="field author">.*?<a [^>]*>(.*?)</a>', r, re.S)
+            st = re.search(r'staticStars[^"]*"[^>]*title="([^"]+)"', r)
+            dr = re.search(r'class="date_read_value">([^<]+)<', r)
+            if not t:
+                continue
+            author = txt(a.group(1)) if a else ""
+            if "," in author:  # "Westover, Tara" -> "Tara Westover"
+                last, first = [x.strip() for x in author.split(",", 1)]
+                author = f"{first} {last}"
+            out.append({"title": txt(t.group(1)), "author": author, "rating": GR_STARS.get((st.group(1) if st else "").strip(), 0),
+                        "read_at": dr.group(1).strip() if dr else "", "book_id": ""})
+        if len(rows) < 100:
+            break
+        time.sleep(1)
+    return out
+
+
 def build_goodreads():
     read, seen = [], set()
-    rss = os.environ.get("GOODREADS_READ_RSS", "").strip()
-    if rss:
-        for b in goodreads_feed(rss):
+    def add(books):
+        for b in books:
             k = _norm(b["title"])
             if k and k not in seen:
                 seen.add(k); read.append(b)
+    prof = (load_json(SETTINGS).get("goodreads_profile") or "").strip()
+    m = re.search(r"(?:user/show|review/list|list_rss)/(\d+)", prof) or re.fullmatch(r"(\d+)", prof)
+    uid = m.group(1) if m else ""
+    rss = os.environ.get("GOODREADS_READ_RSS", "").strip() or (f"https://www.goodreads.com/review/list_rss/{uid}?shelf=read" if uid else "")
+    if rss:
+        add(goodreads_feed(rss))
+    if uid:
+        add(goodreads_list_pages(uid))
     path = os.path.join(ROOT, "goodreads_library_export.csv")
     if os.path.exists(path):
         with open(path, newline="", encoding="utf-8") as f:
@@ -384,11 +434,61 @@ def build_goodreads():
                     seen.add(k)
                     read.append({"title": row.get("Title", ""), "author": row.get("Author", ""),
                                  "rating": int(row.get("My Rating") or 0), "read_at": row.get("Date Read", ""), "book_id": row.get("Book Id", "")})
-    cur_url = os.environ.get("GOODREADS_CURRENT_RSS", "").strip()
+    cur_url = os.environ.get("GOODREADS_CURRENT_RSS", "").strip() or (f"https://www.goodreads.com/review/list_rss/{uid}?shelf=currently-reading" if uid else "")
     current = goodreads_feed(cur_url) if cur_url else []
     if not read and not current:
         return {}
     return {"read": read, "current": current}
+
+
+DECK = {3: "Verified", 2: "Playable", 1: "Unsupported"}
+
+
+def steam_lookup(title):
+    j = json.loads(get("https://store.steampowered.com/api/storesearch/?" + urllib.parse.urlencode({"term": title, "cc": "us", "l": "en"})))
+    items = [i for i in j.get("items", []) if i.get("type") == "app"]
+    if not items:
+        return None
+    norm = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())
+    hit = next((i for i in items if norm(i["name"]) == norm(title)), None) or next((i for i in items if norm(title) in norm(i["name"])), items[0])
+    aid = hit["id"]
+    det = json.loads(get(f"https://store.steampowered.com/api/appdetails?appids={aid}&cc=us&filters=basic,release_date,price_overview")).get(str(aid), {})
+    d = det.get("data", {}) if det.get("success") else {}
+    rel, pr = d.get("release_date", {}), d.get("price_overview") or {}
+    deck = 0
+    try:
+        rep_ = json.loads(get(f"https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID={aid}"))
+        deck = int((rep_.get("results") or {}).get("resolved_category") or 0)
+    except Exception:
+        pass
+    return {"appid": aid, "name": d.get("name") or hit["name"], "url": f"https://store.steampowered.com/app/{aid}/",
+            "img": d.get("header_image") or hit.get("tiny_image", ""), "coming_soon": bool(rel.get("coming_soon")),
+            "date": rel.get("date", ""), "price": pr.get("final_formatted", "Free" if d.get("is_free") else ""),
+            "discount": pr.get("discount_percent", 0), "deck": DECK.get(deck, "Unknown")}
+
+
+def build_games():
+    cfg = load_json(GAMES)
+    titles = list(dict.fromkeys(cfg.get("waiting_for", []) + cfg.get("want_to_play", []) + [s["title"] for s in cfg.get("suggestions", [])]))
+    out = {}
+    for t in titles:
+        try:
+            info = steam_lookup(t)
+            if info:
+                out[t] = info
+        except Exception as e:
+            print(f"  ! steam {t}: {e}", file=sys.stderr)
+        time.sleep(0.4)
+    print(f"games: {len(out)}/{len(titles)} found on Steam")
+    return out
+
+
+def cozy_queries():
+    favs = load_json(GAMES).get("favorites_for_news", [])
+    qs = [COZY_Q]
+    for i in range(0, len(favs), 6):
+        qs.append(" OR ".join(f'"{f}"' for f in favs[i:i + 6]))
+    return qs
 
 
 def main():
@@ -419,7 +519,10 @@ def main():
     data["paleo"] = strip(dd.take(clean(safe(gnews, PALEO_Q, 7), max_age_days=7), 4))
     data["science"] = strip(dd.take(clean(safe(gnews, SCIENCE_Q, 3), max_age_days=3), 4))
     data["goodnews"] = build_goodnews(dd)
-    data["cozy"] = strip(dd.take(clean(safe(gnews, COZY_Q, 7), max_age_days=7), 5))
+    cozy = []
+    for q in cozy_queries():
+        cozy += safe(gnews, q, 7)
+    data["cozy"] = strip(dd.take(clean(cozy, max_age_days=7), 8))
 
     picks = []
     for label, q in PICK_TOPICS:
@@ -446,6 +549,8 @@ def main():
     gr = build_goodreads()
     print(f"goodreads: {len(gr.get('read', []))} read, {len(gr.get('current', []))} current")
     data["goodreads"] = gr or old.get("goodreads", {})
+    games = build_games()
+    data["games"] = games or old.get("games", {})
     data["shows"] = build_shows()
     print(f"shows: {len(data['shows'])}")
 

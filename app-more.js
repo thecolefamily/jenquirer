@@ -106,6 +106,7 @@ window.renderMore = function(d){
   list("science", d.science, "Science news arrives with the next delivery.");
   list("goodnews", d.goodnews, "Good news arrives with the next delivery.");
   list("cozy-news", d.cozy, "Cozy game news arrives with the next delivery.");
+  renderGames(d.games || {});
   const gr = d.goodreads || {};
   if ((gr.read || []).length || (gr.current || []).length) {
     const readMap = {}; (gr.read || []).forEach(b => readMap[normT(b.title)] = b);
@@ -220,20 +221,6 @@ renderClanCat();
   const v = pick(YT_VIDEOS, 6);
   $("ytvid").innerHTML = `<div class="rec feat"><span class="where YouTube">YouTube</span><span class="by">${esc(v[1])}</span><h4 style="margin-top:4px">${esc(v[0])}</h4><p>${esc(v[2])}</p><div class="fb"><a${blank} href="${YT(v[3])}">Find it on YouTube</a></div></div>`;
 
-  const today = denDate(0);
-  const when = s => { if (/^\d{4}-\d{2}-\d{2}$/.test(s)) { const [a, b, c] = s.split("-").map(Number); const dt = new Date(a, b - 1, c), n = Math.round((dt - today) / 86400000);
-      return [n, `${dt.toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"})} · ${n > 1 ? n + " days" : n === 1 ? "tomorrow" : n === 0 ? "out today!" : "out now"}`]; }
-    if (/^\d{4}-\d{2}$/.test(s)) { const [a, b] = s.split("-").map(Number); return [Math.round((new Date(a, b - 1, 15) - today) / 86400000), new Date(a, b - 1, 1).toLocaleDateString("en-US", {month: "long", year: "numeric"})]; }
-    return [9999, s]; };
-  const mine = MY_GAMES.map(g => ({...g, mine: true})), recs = UPCOMING_GAMES.map(g => ({title: g[0], date: g[1], platform: g[2], note: g[3], flag: g[4]}));
-  const all = [...mine, ...recs].map(g => ({...g, w: when(g.date)})).filter(g => g.w[0] > -30).sort((a, b) => a.w[0] - b.w[0]);
-  $("games").innerHTML = `<ul class="news">${all.map(g => `<li>${g.mine ? '<span class="tag">On my list</span>' : '<span class="tag alt">Might like</span>'}<a${blank} href="https://store.steampowered.com/search/?term=${encodeURIComponent(g.title)}">${esc(g.title)}</a>
-    <div class="meta">${esc(g.w[1])}${g.platform ? " · " + esc(g.platform) : ""}</div>${g.note ? `<div style="font-size:14px">${esc(g.note)}${g.flag ? ` <span class="muted">(${esc(g.flag)})</span>` : ""}</div>` : ""}</li>`).join("")}</ul>
-    ${mine.length ? "" : '<p class="note">Add your most anticipated games to <code>config.js</code> and they\'ll show here with countdowns.</p>'}`;
-  const o = pick(GAMES_OUT_NOW, 4);
-  $("game-out").innerHTML = `<div class="factbox"><span class="tag mint">Out now · no combat</span><h4 style="margin-top:6px">${esc(o[0])}</h4><p class="meta" style="margin:0 0 6px">${esc(o[1])}</p><p style="margin:0;font-size:14.5px">${esc(o[2])}</p>
-    <div class="btns"><a class="btn sm"${blank} href="https://store.steampowered.com/search/?term=${encodeURIComponent(o[0])}">Steam</a><a class="btn sm"${blank} href="https://www.protondb.com/search?q=${encodeURIComponent(o[0])}">Steam Deck check</a></div></div>`;
-
   const a = pick(AI_IDEAS, 8);
   $("aiidea").innerHTML = `<div class="factbox"><h4>💡 ${esc(a[0])}</h4><p style="margin:0;font-size:14.5px">${esc(a[1])}</p><div class="tip"><b>How to build it</b>${esc(a[2])}</div></div>`;
   const s = pick(SIDE_MONEY, 12);
@@ -244,3 +231,31 @@ renderClanCat();
     <h4 style="font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase;margin:12px 0 6px">Go deeper</h4><div class="btns">${dd[3].map(([l, u]) => `<a class="btn sm"${blank} href="${u}">${esc(l)}</a>`).join("")}</div>
     <p class="note">Sources are encyclopedias, museums, national parks and official sites. Wikipedia articles list their own sources at the bottom if you want to check a claim.</p></div>`;
 })();
+
+/* ================= Game Room (lists in games.json, live Steam info in data.json) ================= */
+let GAMES_CFG = null, GAMES_DATA = {};
+fetch("games.json?v=" + Date.now()).then(r => r.json()).then(j => { GAMES_CFG = j; renderGames(); }).catch(() => {});
+function renderGames(steam){
+  if (steam) GAMES_DATA = steam;
+  if (!GAMES_CFG) return;
+  const today = denDate(0);
+  const days = s => { const t = Date.parse(s); return isNaN(t) ? null : Math.round((new Date(t) - today) / 86400000); };
+  const deck = g => g && g.deck ? `<span class="deck ${g.deck.toLowerCase()}">${g.deck === "Verified" ? "✔ Deck Verified" : g.deck === "Playable" ? "● Deck Playable" : g.deck === "Unsupported" ? "✖ Deck Unsupported" : "? Deck untested"}</span>` : "";
+  const sale = g => g && g.discount ? ` <span class="tag new">${g.discount}% off · ${esc(g.price)}</span>` : g && g.price ? ` <span class="muted">${esc(g.price)}</span>` : "";
+  const link = (t, g) => g ? g.url : `https://store.steampowered.com/search/?term=${encodeURIComponent(t)}`;
+  const row = (t, extra) => { const g = GAMES_DATA[t];
+    let when = "";
+    if (g) { if (g.coming_soon) { const n = days(g.date); when = `${esc(g.date || "Coming soon")}${n != null && n >= 0 ? ` · <b style="color:var(--pink)">${n === 0 ? "out today!" : n === 1 ? "tomorrow" : n + " days"}</b>` : ""}`; } else when = `Out now${g.date ? " (" + esc(g.date) + ")" : ""}`; }
+    return `<li class="gm">${g && g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy">` : "<span></span>"}<div><a${blank} href="${link(t, g)}">${esc(g ? g.name : t)}</a>
+      <div class="meta">${when || "Release info arrives with the next delivery"}</div><div>${deck(g)}${sale(g)}</div>${extra ? `<div style="font-size:13.5px;margin-top:3px">${extra}</div>` : ""}</div></li>`; };
+  const waiting = (GAMES_CFG.waiting_for || []).slice().sort((a, b) => {
+    const ga = GAMES_DATA[a], gb = GAMES_DATA[b], da = ga ? (ga.coming_soon ? (days(ga.date) ?? 9e4) : -1) : 9e5, db = gb ? (gb.coming_soon ? (days(gb.date) ?? 9e4) : -1) : 9e5; return da - db; });
+  $("games").innerHTML = `<p class="meta" style="margin:0">Waiting for</p><ul class="news">${waiting.map(t => row(t)).join("")}</ul>
+    <p class="meta" style="margin:14px 0 0">On my want-to-play list</p><ul class="news">${(GAMES_CFG.want_to_play || []).map(t => row(t)).join("")}</ul>
+    <p class="note">Dates, prices and Steam Deck ratings come straight from Steam and refresh daily. Sales are flagged automatically. Edit your lists in <code>games.json</code>.</p>`;
+  const sug = (GAMES_CFG.suggestions || []).filter(x => !PREFS.out["g:" + x.title]);
+  const pickS = sug.length ? sug[((DAY % sug.length) + sug.length) % sug.length] : null;
+  $("game-out").innerHTML = pickS ? `<ul class="news" style="margin:0">${row(pickS.title, esc(pickS.why))}</ul>
+    <div class="fb"><button class="no" onclick="gameNo('${esc(pickS.title).replace(/'/g, "\\'")}')">Not for me</button></div>` : '<p class="muted">You\'ve passed on every suggestion! Ask Claude for more.</p>';
+}
+window.gameNo = t => { PREFS.out["g:" + t] = 1; PREFS.titles["g:" + t] = t; savePrefs(); renderGames(); renderTaste(); };

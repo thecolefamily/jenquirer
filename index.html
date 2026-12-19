@@ -213,6 +213,10 @@ details#cal-set{margin-top:6px} details#cal-set summary{display:none}
 .add{font:600 10.5px var(--label);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--pink);background:var(--pink);color:#fff;padding:3px 7px;cursor:pointer}
 .add.done{background:var(--mint);border-color:var(--mint)}
 select{font:14px var(--body)}
+.gm{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:start}
+.gm img{width:120px;aspect-ratio:460/215;object-fit:cover;border:1px solid #d9b3c3}
+.deck{display:inline-block;font:600 10.5px var(--label);letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:2px;margin:3px 6px 0 0;background:#eee;color:#555}
+.deck.verified{background:#1a9fff;color:#fff} .deck.playable{background:#ffc82c;color:#2b1a24} .deck.unsupported{background:#999;color:#fff}
 /* ---------- responsive ---------- */
 @media (max-width:860px){
   .paper{padding:14px 16px 30px}
@@ -432,10 +436,10 @@ select{font:14px var(--body)}
   <!-- ===== GAMES ===== -->
   <div class="banner"><h2>The Game Room</h2><p>Cozy games, no combat, and countdowns to release day</p></div>
   <div class="row r-wide col-rule">
-    <section><h2 class="kicker"><svg><use href="#paw"/></svg>Upcoming Releases</h2><div id="games"></div></section>
+    <section><h2 class="kicker"><svg><use href="#paw"/></svg>My Games</h2><div id="games"></div></section>
     <section>
-      <h2 class="kicker"><svg><use href="#paw"/></svg>Cozy Game Pick</h2><div id="game-out"></div>
-      <h2 class="kicker" style="margin-top:20px"><svg><use href="#paw"/></svg>Cozy Game News</h2><div id="cozy-news"><p class="loading">Loading…</p></div>
+      <h2 class="kicker"><svg><use href="#paw"/></svg>You Might Like</h2><div id="game-out"></div>
+      <h2 class="kicker" style="margin-top:20px"><svg><use href="#paw"/></svg>Game News: Date Everything, Stardew &amp; Friends</h2><div id="cozy-news"><p class="loading">Loading…</p></div>
     </section>
   </div>
 
