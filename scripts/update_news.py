@@ -12,7 +12,7 @@ Runs on a schedule in GitHub Actions and writes data.json for the page:
   * Theater, musicals and drag shows from Ticketmaster (only if a TICKETMASTER_KEY secret is set)
 Uses only Python's standard library.
 """
-import csv, html, json, os, re, sys, time, urllib.parse, urllib.request
+import csv, html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -69,15 +69,26 @@ def get(url, timeout=30):
         return r.read()
 
 
+def get_polite(url):
+    time.sleep(1.5)
+    try:
+        return get(url)
+    except urllib.error.HTTPError as e:
+        if e.code != 429:
+            raise
+        time.sleep(20)
+        return get(url)
+
+
 def gnews(query, days=None):
     q = query + (f" when:{days}d" if days else "")
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q, "hl": "en-US", "gl": "US", "ceid": "US:en"})
-    return parse_rss(get(url))
+    return parse_rss(get_polite(url))
 
 
 def gnews_top(topic=None):
     url = "https://news.google.com/rss" + (f"/headlines/section/topic/{topic}" if topic else "") + "?hl=en-US&gl=US&ceid=US:en"
-    return parse_rss(get(url))
+    return parse_rss(get_polite(url))
 
 
 def parse_rss(raw):
@@ -184,7 +195,7 @@ INDUSTRY_Q = "(site:searchengineland.com OR site:seroundtable.com OR site:ppc.la
 PALEO_Q = "dinosaur OR paleontologists OR \"fossil discovery\" OR pterosaur OR \"new species\" fossil"
 SCIENCE_Q = "site:iflscience.com OR site:sciencealert.com OR site:livescience.com OR site:phys.org"
 COZY_Q = "\"cozy game\" OR Paralives OR Palia OR \"Sun Haven\" OR \"Stardew Valley\" OR \"The Sims\" OR inZOI OR \"Disney Dreamlight Valley\" OR Witchbrook"
-GOOD_FEEDS = [("Good News Network", "https://www.goodnewsnetwork.org/feed/"), ("Positive News", "https://www.positive.news/feed/")]
+GOOD_FEEDS = [("Good News Network", "https://www.goodnewsnetwork.org/feed/")]
 TRUECRIME_Q = "\"cold case\" solved OR \"true crime\" OR \"DNA\" arrest decades OR \"missing person\" found"
 HISTORY_Q = "archaeologists discover OR historians OR \"shipwreck\" discovered OR \"ancient\" discovery"
 
@@ -310,12 +321,30 @@ def denverite_guesses():
 
 
 def build_events():
-    cands = []
+    # Denverite blocks GitHub from opening article pages, but its feed carries each full article.
     feed = safe(get, "https://denverite.com/feed/")
-    for it in (parse_rss(feed) if feed else []):
-        if re.search(r"things to do", it["title"], re.I) and it["_dt"] and (NOW - it["_dt"]) < timedelta(days=8):
-            cands.append(it)
-    cands += denverite_guesses()
+    if feed:
+        try:
+            root = ET.fromstring(feed)
+            for it in root.iter("item"):
+                title = (it.findtext("title") or "").strip()
+                if not re.search(r"things to do", title, re.I):
+                    continue
+                body = it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or ""
+                pub = it.findtext("pubDate") or ""
+                try:
+                    dt = parsedate_to_datetime(pub)
+                except Exception:
+                    dt = None
+                if dt and (NOW - dt) > timedelta(days=8):
+                    continue
+                events = parse_denverite(body) if body else []
+                LOG.append(f"denverite feed '{title}': {len(events)} events parsed")
+                if events:
+                    return {"title": title, "link": it.findtext("link") or "", "published": dt.isoformat() if dt else None, "items": events[:24]}
+        except ET.ParseError as e:
+            LOG.append(f"denverite feed parse: {e}")
+    cands = denverite_guesses()
     guide, events = None, []
     for c in cands:
         page = safe(get, c["link"])
@@ -414,6 +443,9 @@ def goodreads_list_pages(uid):
             break
         page_html = raw.decode("utf-8", "replace")
         rows = re.findall(r'<tr[^>]+class="bookalike review"[^>]*>(.*?)</tr>', page_html, re.S)
+        if page == 1:
+            ttl = re.search(r"<title>(.*?)</title>", page_html, re.S)
+            LOG.append(f"goodreads shelf page: {len(rows)} books, page title '{txt(ttl.group(1)) if ttl else '?'}' ({len(page_html)} chars)")
         if not rows:
             break
         for r in rows:
@@ -542,6 +574,53 @@ def build_yt(old):
     return cache
 
 
+def wiki_titles():
+    """Pulls every Wikipedia page name the site uses (cats, dinosaurs, animals, queens, stained glass) from the content files."""
+    import subprocess
+    files = ["content-creatures.js", "content-picks.js", "content-more.js"]
+    code = "\n".join(open(os.path.join(ROOT, f), encoding="utf-8").read() for f in files)
+    code += "\n;console.log(JSON.stringify([...CAT_BREEDS.map(x=>x[1]),...DINOS.map(x=>x[1]),...ANIMALS.map(x=>x[1]),...QUEENS.map(x=>x[1]).filter(Boolean),...GLASS_PIECES.map(x=>x[1])]))"
+    out = subprocess.run(["node", "-"], input=code, capture_output=True, text=True, timeout=60)
+    if out.returncode:
+        raise RuntimeError(out.stderr[:200])
+    return list(dict.fromkeys(json.loads(out.stdout)))
+
+
+def build_wiki_images(old):
+    imgs = dict(old or {})
+    try:
+        titles = wiki_titles()
+    except Exception as e:
+        LOG.append(f"wiki titles: {e}"); return imgs
+    todo = [t for t in titles if t not in imgs]
+    hdr = {"User-Agent": "TheJenquirer/1.0 (family newspaper; https://thecolefamily.github.io/jenquirer)"}
+    for i in range(0, len(todo), 40):
+        batch = todo[i:i + 40]
+        url = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", "redirects": 1,
+              "prop": "pageimages", "piprop": "thumbnail|original", "pithumbsize": 500, "pilimit": 50, "titles": "|".join(batch)})
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=30) as r:
+                j = json.loads(r.read())
+        except Exception as e:
+            LOG.append(f"wiki images: {str(e)[:120]}"); break
+        q = j.get("query", {})
+        back = {}
+        for m in q.get("normalized", []) + q.get("redirects", []):
+            back[m["to"]] = back.get(m["from"], m["from"])
+        for pg in q.get("pages", {}).values():
+            t = pg.get("title", "")
+            src = back.get(t, t)
+            while src in back:
+                src = back[src]
+            th, og = (pg.get("thumbnail") or {}).get("source", ""), (pg.get("original") or {}).get("source", "")
+            if th or og:
+                for key in {src, t} & set(batch) or {src}:
+                    imgs[key] = [th or og, og or th]
+        time.sleep(0.5)
+    LOG.append(f"wiki images: {len(imgs)} of {len(titles)} have photos")
+    return imgs
+
+
 def cozy_queries():
     favs = load_json(GAMES).get("favorites_for_news", [])
     qs = [COZY_Q]
@@ -609,6 +688,7 @@ def main():
     print(f"goodreads: {len(gr.get('read', []))} read, {len(gr.get('current', []))} current")
     data["goodreads"] = gr or old.get("goodreads", {})
     data["yt"] = build_yt(old.get("yt"))
+    data["wimg"] = build_wiki_images(old.get("wimg"))
     games = build_games()
     data["games"] = games or old.get("games", {})
     data["shows"] = build_shows()

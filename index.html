@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Jenquirer</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#d63370">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jenquirer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Lora:ital,wght@0,400;0,600;1,400&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
@@ -214,8 +221,11 @@ details#cal-set{margin-top:6px} details#cal-set summary{display:none}
 .add.done{background:var(--mint);border-color:var(--mint)}
 select{font:14px var(--body)}
 .queen .pic{min-height:120px}
+#install{display:none;background:#fff;border:2px dashed var(--pink);padding:10px 14px;margin-top:12px;font-size:14.5px;align-items:center;gap:10px;flex-wrap:wrap}
+#install b{color:var(--pink)} #install .x{margin-left:auto;background:none;border:0;font-size:18px;cursor:pointer;color:var(--muted)}
 .pk-wrap{position:relative;cursor:pointer;background:#fff}
-.pk-veil{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--pink);color:#fff;font:600 12px var(--label);letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;white-space:nowrap}
+.feature .pic.pk-wrap img{background:transparent;max-height:300px}
+.pk-veil{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--pink);color:#fff;font:600 12px var(--label);letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;width:85%;text-align:center}
 .gp .meta{margin:0 0 4px} .gp h4{font:800 20px var(--head);margin:0 0 4px}
 .been{font:600 11px var(--label);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--mint);color:var(--mint);background:#fff;padding:5px 9px;cursor:pointer}
 .been.on{background:var(--mint);color:#fff}
@@ -279,6 +289,7 @@ select{font:14px var(--body)}
     <div class="cameos" id="cameos"></div>
     <p class="cameo-cap">Today's Cover Cats</p>
     <div id="bday-banner"></div>
+    <div id="install"></div>
   </header>
 
   <div class="row r-main col-rule" style="margin-top:14px">
@@ -562,6 +573,7 @@ window.fb = (kind, list, id) => {
 
 /* ================= Wikipedia helper ================= */
 const wikiCache = {}, WIKI_ORIG = {};
+let DATA_RESOLVE; const DATA_READY = new Promise(r => { DATA_RESOLVE = r; setTimeout(r, 4000); });
 // If a Wikipedia thumbnail won't load, try the original image, then hide the frame gracefully.
 document.addEventListener("error", e => {
   const t = e.target; if (!t || t.tagName !== "IMG") return;
@@ -573,10 +585,21 @@ document.addEventListener("error", e => {
 function wiki(title){
   if (!title) return Promise.resolve(null);
   if (wikiCache[title]) return wikiCache[title];
-  const k = "wk_" + title;
+  // Photos found by the daily updater come first; the browser looks them up itself only as a backup.
+  return (wikiCache[title] = DATA_READY.then(() => {
+    const m = typeof DATA !== "undefined" && DATA && DATA.wimg && DATA.wimg[title];
+    if (m) { if (m[1] && m[0] !== m[1]) WIKI_ORIG[m[0]] = m[1]; return {img: m[0], orig: m[1], page: "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_")), extract: ""}; }
+    delete wikiCache[title]; return wikiLive(title);
+  }));
+}
+function wikiLive(title){
+  const k = "wk3_" + title;
   try { const c = sessionStorage.getItem(k); if (c) return (wikiCache[title] = Promise.resolve(JSON.parse(c))); } catch (e) {}
+  const backup = () => fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|info&inprop=url&piprop=thumbnail|original&pithumbsize=500&titles=" + encodeURIComponent(title))
+    .then(r => r.json()).then(j => { const pg = Object.values((j.query || {}).pages || {})[0] || {};
+      return pg.thumbnail || pg.original ? {thumbnail: pg.thumbnail, originalimage: pg.original, content_urls: {desktop: {page: pg.fullurl}}} : null; }).catch(() => null);
   return (wikiCache[title] = fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")))
-    .then(r => r.ok ? r.json() : null).then(j => {
+    .then(r => r.ok ? r.json() : null).catch(() => null).then(j => (j && (j.thumbnail || j.originalimage)) ? j : backup()).then(j => {
       if (!j) return null;
       const orig = j.originalimage ? j.originalimage.source : "";
       const img = j.thumbnail ? j.thumbnail.source : orig;
@@ -669,7 +692,7 @@ function renderCases(cases){
 window.caseRead = (id, when) => { const s = store.get("caseSeen", {}); s[id] = when; store.set("caseSeen", s); renderCases(DATA.cases); };
 
 fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
-  DATA = d;
+  DATA = d; DATA_RESOLVE();
   renderDenver(d.denver);
   const sal = (d.salisbury || []), ns = (d.northshore || []);
   $("salisbury").innerHTML = (sal.length ? `<ul class="news">${sal.map(li).join("")}</ul>` : '<p class="muted" style="font-size:14.5px">Quiet week in Salisbury. No news is good news!</p>') +
@@ -682,7 +705,7 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
   renderEvents(d);
   if (window.renderMore) renderMore(d);
   if (d.updated) { const t = new Date(d.updated).toLocaleString("en-US", {timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit"}); $("upd").textContent = "updated " + t; $("foot-upd").textContent = "Last delivery: " + t + " (Denver time)."; }
-}).catch(() => { renderDenver([]); renderPicks([]); renderCases({}); renderEvents({}); if (window.renderMore) renderMore({}); ["salisbury", "world", "truecrime"].forEach(k => $(k).innerHTML = '<p class="muted">Arrives with the first delivery.</p>'); });
+}).catch(() => { DATA_RESOLVE(); renderDenver([]); renderPicks([]); renderCases({}); renderEvents({}); if (window.renderMore) renderMore({}); ["salisbury", "world", "truecrime"].forEach(k => $(k).innerHTML = '<p class="muted">Arrives with the first delivery.</p>'); });
 
 /* on this day */
 fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${String(M).padStart(2, "0")}/${String(D).padStart(2, "0")}`)
@@ -918,5 +941,29 @@ window.resetTaste = () => { if (confirm("Clear all your ratings and start fresh?
 renderTaste();
 </script>
 <script src="app-more.js"></script>
+<script>
+/* Install as an app: Android shows a button; iPhone shows how to add it from Safari's Share menu. */
+(function(){
+  try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); } catch (e) {}
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let hidden = false; try { hidden = localStorage.getItem("jenq_noinstall") === "1"; } catch (e) {}
+  if (standalone || hidden) return;
+  const box = document.getElementById("install");
+  const close = '<button class="x" aria-label="Dismiss" onclick="this.parentNode.style.display=\'none\';try{localStorage.setItem(\'jenq_noinstall\',\'1\')}catch(e){}">×</button>';
+  const ua = navigator.userAgent, iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (iOS) {
+    const inSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    box.innerHTML = `📲 <span><b>Put the Jenquirer on your home screen:</b> ${inSafari ? "tap the Share button <b>⬆︎</b> at the bottom, then <b>Add to Home Screen</b>." : "open this page in <b>Safari</b> (or tap your browser's Share button), then choose <b>Add to Home Screen</b>."}</span>${close}`;
+    box.style.display = "flex";
+  }
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferred = e;
+    box.innerHTML = `📲 <span><b>Get the Jenquirer app</b> on this device.</span><button class="btn sm pk" id="do-install">Install</button>${close}`;
+    box.style.display = "flex";
+    document.getElementById("do-install").onclick = () => { deferred.prompt(); deferred.userChoice.finally(() => { box.style.display = "none"; }); };
+  });
+})();
+</script>
 </body>
 </html>
